@@ -1,10 +1,7 @@
-# 片刻网页层 · 0.3.6 / build 13
+# 片刻网页层 · 0.4.0 / build 14
 
-包括三类方法、三种主题、全屏沉浸、可唤出控制条、可选本机练习记录、实时视觉效果，以及48段Marin AI固定人声、七种环境录音与四首配乐。所有音频本地播放；无需API Key。
+从「放松一下」「名画空间」「找回专注」「眼睛休息」四个入口选择体验。名画有四幅，自然声景有七种声音和十四处风景，都能在静画和动态之间切换。按左右键换画面。点画面唤出控制，按空格暂停或继续。
 
-从仓库根目录运行 `zsh outputs/pianke/start.command` 预览；Mac菜单栏和全局快捷键需构建原生宿主，详见根目录README。引导想象开场已精简为“可以闭上眼睛。想象一处安静的林间。”。
+在仓库根目录运行 `zsh outputs/pianke/start.command` 启动本地网页。在线版首次使用需要下载所选素材。Mac 菜单栏和全局快捷键由原生宿主提供。
 
-代码、音频、摄影和插画的许可分别见根目录NOTICE.md、本目录assets/ASSETS.md、assets/audio/LICENSES.md和assets/voice/marin/PROVENANCE.md。技术验证范围见VERIFICATION.md；应用数据行为见根目录PRIVACY.md。
-
-
-0.3.6 新增十四张 AI 静态场景：七种环境声各有自然与城市 / 室内两张图，设置页选择并分别记忆，沉浸时点击画面唤出“换个画面”。切图不重置声音或计时。
+48 段 Marin AI 固定引导、七种环境录音与四首配乐均为预制文件，使用时无需 API Key。练习记录由你决定是否保存在本机。详见[素材与署名](assets/ASSETS.md)、[声音许可](assets/audio/LICENSES.md)、[人声说明](assets/voice/marin/PROVENANCE.md)及[验证范围](VERIFICATION.md)。

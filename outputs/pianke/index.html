@@ -9,9 +9,13 @@
   <link rel="stylesheet" href="eye-guide.css">
   <link rel="stylesheet" href="iteration.css">
   <link rel="stylesheet" href="body-guide.css">
+  <link rel="stylesheet" href="spaces.css">
 </head>
 <body>
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="icon-gallery" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="15.6" cy="9" r="1.7"/><path d="m3 16 5.6-5.5a1 1 0 0 1 1.4 0l5 5 2-2a1 1 0 0 1 1.4 0L21 16"/></symbol>
+    <symbol id="icon-listen" viewBox="0 0 24 24"><path d="M3 16v-5a9 9 0 0 1 18 0v5"/><rect x="3" y="12" width="4.5" height="8" rx="2"/><rect x="16.5" y="12" width="4.5" height="8" rx="2"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.7a1.4 1.4 0 0 1 2.1-1.2l12 7.3a1.4 1.4 0 0 1 0 2.4l-12 7.3A1.4 1.4 0 0 1 6 19.3z"/></symbol>
     <symbol id="icon-ripple" viewBox="0 0 24 24"><path d="M12 2.7a9.3 9.3 0 0 0-9.3 9.3M12 6.3a5.7 5.7 0 1 0 5.7 5.7M12 9.7a2.3 2.3 0 1 0 2.3 2.3M12 21.3a9.3 9.3 0 0 0 9.3-9.3"/></symbol>
     <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M18.6 4.4c-6.3.2-11.8 2.2-12 8.2-.1 2.4 1.2 4.2 3.6 4.2 6 0 8.3-5.3 8.4-12.4Z"/><path d="m5.4 19 8-9.4"/></symbol>
     <symbol id="icon-focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.7"/><circle cx="12" cy="12" r="2.6"/></symbol>
@@ -42,6 +46,7 @@
       <a class="brand" href="#" aria-label="片刻首页"><svg class="icon"><use href="#icon-ripple"/></svg><span>片刻</span></a>
       <nav class="category-tabs" aria-label="选择练习方向">
         <button data-category="relax" class="active" aria-pressed="true"><svg class="icon"><use href="#icon-leaf"/></svg><span>放松一下</span></button>
+        <button data-category="gallery" aria-pressed="false"><svg class="icon"><use href="#icon-gallery"/></svg><span>名画空间</span></button>
         <button data-category="focus" aria-pressed="false"><svg class="icon"><use href="#icon-focus"/></svg><span>找回专注</span></button>
         <button data-category="eyes" aria-pressed="false"><svg class="icon"><use href="#icon-eye"/></svg><span>眼睛休息</span></button>
       </nav>
@@ -51,6 +56,7 @@
       <section class="panel-intro"><h1 id="heading">放松一下</h1><p id="subheading">选一种方式，停留几分钟</p></section>
       <div class="visually-hidden"><h2 id="categoryTitle">放松一下</h2><span id="categoryHint">可以闭眼 · 不需要完成任何任务</span></div>
       <section id="cards" class="cards" aria-label="练习方法"></section>
+      <section id="galleryPage" aria-label="名画空间" hidden></section>
     </main>
     <footer class="panel-footer"><div class="shortcut-hint"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>K</kbd><span>随时呼出</span><i>·</i><kbd>esc</kbd><span>收起</span></div><div class="footer-actions"><button id="aboutBtn">预览说明</button><button id="miniBtn" aria-label="收起到页面菜单栏" title="收起到页面菜单栏"><svg class="icon"><use href="#icon-chevron"/></svg><span>收起</span></button></div></footer>
   </div>
@@ -60,7 +66,7 @@
 
   <div id="session" class="session" hidden>
     <canvas id="motionCanvas" aria-hidden="true"></canvas>
-    <div id="dragHandle" class="sessiontop session-chrome"><span id="sessionLabel"></span><div><button id="switchSceneImage" hidden>换个画面</button><button id="viewBtn">切为浮窗</button><button id="endBtn">提前结束</button></div></div>
+    <div id="dragHandle" class="sessiontop session-chrome"><span id="sessionLabel"></span><div><button id="sceneMotion" hidden>静画</button><button id="sceneFit" hidden>看全画</button><button id="switchSceneImage" hidden>换个画面</button><button id="viewBtn">切为浮窗</button><button id="endBtn">提前结束</button></div></div>
     <div id="experience" class="experience"></div>
     <div class="sessionbottom session-chrome" role="group" aria-label="练习控制">
       <div class="audioControls"><button id="muteBtn" class="icon-control" aria-label="静音" title="声音"><svg class="icon"><use href="#icon-speaker"/></svg></button><label class="visually-hidden" for="volume">音量</label><input id="volume" type="range" min="0" max="100" value="25" aria-label="音量"></div>
@@ -78,6 +84,7 @@
   <script src="recorded-audio.js"></script>
   <script src="voice-recordings.js"></script>
   <script src="fixed-voice.js"></script>
+  <script src="spaces.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

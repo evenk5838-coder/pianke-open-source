@@ -1,9 +1,10 @@
 'use strict';
 const demos={
-  home:{src:'media/home.jpg',alt:'片刻首页的三类入口与练习卡片',caption:'点开菜单栏面板，选择放松、专注或眼睛休息。'},
+  gallery:{src:'media/gallery.jpg',alt:'选择睡莲，试听环境声与轻钢琴，设置停留时长',caption:'先试听环境声与配乐。进入画中后，可以看全画或铺满屏幕。'},
+  home:{src:'media/home.jpg',alt:'片刻首页的四个入口与练习卡片',caption:'选择放松一下、名画空间、找回专注或眼睛休息。'},
   breathing:{src:'media/breathing.jpg',alt:'片刻呼吸引导的真实界面，柔和波纹与吸呼提示',caption:'鼻吸 4 秒、口呼 6 秒。水波或烟圈跟随同一呼吸时钟变化。'},
   scenes:{src:'media/scene-picker.jpg',alt:'自然声景设置页，七类声音与当前两张可选图片',caption:'先选声音，再选风景。每一类分别记住上次的画面选择。'},
-  immersion:{src:'media/scene-immersion.jpg',alt:'云端雨夜的完整静态沉浸画面，控制条隐藏',caption:'控件默认隐藏；点击画面后，可调整音量、暂停、结束或换图。'}
+  immersion:{src:'media/scene-immersion.jpg',alt:'云端雨夜的沉浸界面截图，控制条隐藏',caption:'控件默认隐藏。点击画面后，可调整音量、暂停、结束或换图。'}
 };
 const tabs=[...document.querySelectorAll('[data-demo]')];
 function selectDemo(tab,focus=false){
@@ -30,3 +31,34 @@ document.getElementById('copy-command').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(document.getElementById('install-command').textContent);status.textContent='命令已复制，可以粘贴到终端运行。';}
   catch{status.textContent='暂时无法自动复制，请选中上面的命令手动复制。';}
 });
+
+// Only load the bundled silent loop when someone asks to see it.
+const pond = document.querySelector('#pond');
+const toggle = document.querySelector('#pond-toggle');
+const note = document.querySelector('#pond-note');
+const credit = note.textContent;
+const showState = (label, playing = false) => {
+  toggle.querySelector('span').textContent = label;
+  toggle.querySelector('path').setAttribute('d', playing ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M6 4.5 19 12 6 19.5Z');
+};
+toggle.hidden = false;
+toggle.addEventListener('click', async () => {
+  if (!pond.paused) { pond.pause(); return; }
+  note.textContent = credit;
+  if (!pond.getAttribute('src') || pond.error) pond.src = 'app/assets/loops/G01.mp4';
+  showState('加载中…');
+  try { await pond.play(); }
+  catch (e) {
+    if (e.name === 'AbortError') return;
+    showState('重新播放');
+    note.textContent = '视频暂时无法播放，可重试或在网页版选择静画。';
+  }
+});
+pond.addEventListener('playing', () => showState('暂停动态', true));
+pond.addEventListener('pause', () => showState('播放动态'));
+document.addEventListener('visibilitychange', () => { if (document.hidden) pond.pause(); });
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) pond.pause();
+  }).observe(pond);
+}

@@ -10,6 +10,7 @@ const METHODS = [
   {id:'breath',cat:'relax',name:'呼吸引导',desc:'跟着舒适的节奏，让呼吸慢慢放松',times:[3,5,10],detail:'鼻子轻轻吸气，嘴巴缓缓呼气。人声只带前两轮，之后听高音吸气、低音呼气。无需刻意深呼吸，也不屏息；保持自己舒服的节奏。',audio:'ambient',voice:true,closed:true},
   {id:'body',cat:'relax',name:'身体扫描',desc:'从头到脚，留意身体此刻的感受',times:[5,10],detail:'坐得舒服一些，可以闭眼听引导。睁眼时，人形轮廓会在当前部位微微亮起。不需要收紧、按摩或改变什么。',audio:'soft',voice:true,closed:true},
   {id:'nature',cat:'relax',name:'自然声景',desc:'水声、微风与火声，陪你停一会儿',times:[3,5,10],detail:'选一种声音，让环境陪你停一会儿。可以睁眼，也可以闭眼聆听。',audio:'wind',voice:false,closed:true},
+  {id:'gallery',cat:'gallery',name:'名画空间',times:[3,5,10],audio:'gallery',voice:false},
   {id:'imagine',cat:'relax',name:'引导想象',desc:'跟随简短语音，想象安静的湖边',times:[5,10],detail:'闭眼想象一处安静、安全的林间。不需要清晰画面，人声之间会留出长一些的安静时间。',audio:'soft',voice:true,closed:true},
   {id:'focus',cat:'focus',name:'视觉聚焦',desc:'在简短提醒中，练习觉察与返回',times:[3,5],detail:'轻轻观察圆心与周围的明暗。简短人声会间隔提醒你觉察注意力，发现走神就回来，不必一直盯紧。',audio:'none',voice:true},
   {id:'sound',cat:'focus',name:'声音聚焦',desc:'关注柔和音色，听见下一声就回来',times:[3,5],detail:'留意每隔几秒出现的柔和音色，不必数拍，也不需要点击。',audio:'bell',voice:true,closed:true},
@@ -21,6 +22,7 @@ const METHODS = [
 ];
 const CATEGORIES = {
   relax:['放松一下','选一种方式，停留几分钟','可以闭眼 · 不需要完成任何任务'],
+  gallery:['名画空间','选一幅画，听一会儿','名画与声景'],
   focus:['找回专注','把注意，交给一件简单的事','无需表现得更好 · 按自己的节奏'],
   eyes:['眼睛休息','暂时放下文字，留一点空白','两种方式 · 随时可以停止']
 };
@@ -44,21 +46,6 @@ function rememberSceneImage(sceneId,imageId) {
   if(!scene?.images.some(x=>x.id===imageId))return;
   prefs.sceneImages={...prefs.sceneImages,[sceneId]:imageId};savePrefs();
   const art=$('.art.nature');if(art)art.style.backgroundImage=`url("${selectedSceneImage().src}")`;
-}
-function renderSceneImageChoices() {
-  const host=$('#sceneImageChoices');if(!host)return;
-  const scene=PiankeContent.scenes.find(x=>x.id===selectedScene()),selected=selectedSceneImage();
-  host.innerHTML=scene.images.map(x=>`<button class="scene-image-choice ${x.id===selected.id?'selected':''}" data-scene-image="${x.id}" aria-pressed="${x.id===selected.id}" aria-label="${x.name}，${x.kind}"><img src="${x.src}" alt="" width="1672" height="941"><span><strong>${x.name}</strong><small>${x.kind}</small></span><i aria-hidden="true">✓</i></button>`).join('');
-  host.querySelectorAll('[data-scene-image]').forEach(b=>b.onclick=()=>{rememberSceneImage(scene.id,b.dataset.sceneImage);host.querySelectorAll('[data-scene-image]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b);});});
-}
-function applyNatureImage() {
-  if(session?.method.id!=='nature')return;
-  const scene=PiankeContent.scenes.find(x=>x.id===session.scene),picture=scene.images.find(x=>x.id===session.sceneImage)||selectedSceneImage(scene.id);
-  session.sceneImage=picture.id;const img=$('#natureImage');
-  img.src=picture.src;img.alt=picture.name;img.onerror=()=>toast('画面暂时未能载入，可以试试另一张。');
-  $('#natureImageTitle').textContent=picture.name;
-  $('#sessionLabel').textContent=scene.name;
-  $('#switchSceneImage').setAttribute('aria-label',`换个画面：${scene.images.find(x=>x.id!==picture.id).name}`);
 }
 if (!PiankeContent.music.some(x=>x.id===prefs.music)) prefs.music='M01';
 prefs.backgroundLevel=clamp(prefs.backgroundLevel,0,100,70);
@@ -89,36 +76,57 @@ function applyAppearance() {
 }
 function toast(message) { clearTimeout(toast.timer); const n=$('#notice'); n.className='notice'; n.textContent=message; n.hidden=false; toast.timer=setTimeout(()=>n.hidden=true,3500); }
 function renderCards() {
+  PiankeSpaces.disposePicker();
+  const gallery=category==='gallery';
+  $('#galleryPage').hidden=!gallery;
+  $('.panel-intro').hidden=gallery;
+  $('#cards').hidden=gallery;
   const c=CATEGORIES[category]; $('#heading').textContent=c[0]; $('#subheading').textContent=c[1]; $('#categoryTitle').textContent=c[0]; $('#categoryHint').textContent=c[2];
   $$('[data-category]').forEach(b=>{const active=b.dataset.category===category;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);});
+  if(gallery) {
+    $('#cards').replaceChildren();
+    configure('gallery');
+    return;
+  }
+  $('#galleryPage').replaceChildren();
   $('#cards').innerHTML=METHODS.filter(m=>m.cat===category).map(m=>`<button class="card" data-method="${m.id}" aria-label="${m.name}，${m.desc}"><div class="art ${m.id}" aria-hidden="true">${m.id==='body'?PiankeBodyGuide.markup({preview:true}):''}</div><div class="cardcontent"><div class="cardtitle">${m.name}<i aria-hidden="true">↗</i></div><p>${m.desc}</p><div class="cardmeta"><span class="duration">${clockIcon}${m.fixed?'完整六节 · 跟随节拍':m.times.join(' · ')+(m.game?' 局':' 分钟')}</span>${m.closed?`<span class="eyebadge">${closedEye}可闭眼</span>`:`<span class="badge">${m.fixed?'动画跟练':m.game?'点击练习':m.id==='focus'?'轻引导':'无需点击'}</span>`}</div></div></button>`).join('');
   $$('[data-method]').forEach(b=>b.onclick=()=>configure(b.dataset.method));
   const natureArt=$('.art.nature');if(natureArt)natureArt.style.backgroundImage=`url("${selectedSceneImage().src}")`;
 }
 let dialogReturn = null;
 function updateFocusLayers() { const blocked=!!session||!$('#overlay').hidden; $$('.app,.macbar,#wake').forEach(el=>el.inert=blocked); }
-function dialog(content) { if($('#overlay').hidden) dialogReturn=document.activeElement; $('#dialog').innerHTML=`<button class="close" aria-label="关闭">×</button>${content}`; $('#overlay').hidden=false; updateFocusLayers(); $('#dialog .close').onclick=closeDialog; $('#dialog').focus(); }
-function closeDialog() { $('#overlay').hidden=true; updateFocusLayers(); if(!session) { clearTimeout(auditionTimer); stopAudio(); } if(dialogReturn?.isConnected&&!dialogReturn.closest('[inert]')) dialogReturn.focus({preventScroll:true}); }
+function dialog(content) { if($('#dialog .space-picker'))PiankeSpaces.disposePicker();else PiankeSpaces.suspendPicker(); if($('#overlay').hidden) dialogReturn=document.activeElement; $('#dialog').innerHTML=`<button class="close" aria-label="关闭">×</button>${content}`; $('#overlay').hidden=false; updateFocusLayers(); $('#dialog .close').onclick=closeDialog; $('#dialog').focus(); }
+function closeDialog() {
+  if($('#dialog .space-picker')) PiankeSpaces.disposePicker();
+  $('#overlay').hidden=true;
+  if(!session)PiankeSpaces.resumePicker();
+  updateFocusLayers(); if(!session) { clearTimeout(auditionTimer); stopAudio(); } if(dialogReturn?.isConnected&&!dialogReturn.closest('[inert]')) dialogReturn.focus({preventScroll:true}); }
 function configure(id) { chosen=METHODS.find(m=>m.id===id); duration=chosen.times[0]; difficulty=4; drawConfig(); }
 function drawConfig() {
   const m=chosen;
+  if(PiankeSpaces.includes(m.id)){
+    PiankeSpaces.picker(m);
+    return;
+  }
   const durationChoices=m.fixed?'<div class="session-summary"><strong>完整六节</strong><span>讲解后倒数 2 秒 · 每节四个八拍</span></div>':`<h3>${m.game?'练习局数':'停留多久'}</h3><div class="choices">${m.times.map(t=>`<button data-duration="${t}" class="${duration===t?'selected':''}" aria-pressed="${duration===t}">${t}${m.game?' 局':' 分钟'}</button>`).join('')}</div>`;
   const gameChoices=m.game?`<h3>${m.id==='schulte'?'手动选择难度':'搜索密度'}</h3><div class="choices">${[3,4,5].map(n=>`<button data-difficulty="${n}" class="${difficulty===n?'selected':''}" aria-pressed="${difficulty===n}">${m.id==='schulte'?`${n} × ${n}`:['5 × 5','7 × 7','9 × 9'][n-3]}</button>`).join('')}</div>`:'';
   const breathing=m.id==='breath'?`<div class="breath-timing"><span><b>4</b> 秒吸气</span><i></i><span><b>6</b> 秒呼气</span></div><h3>呼吸视觉</h3><div class="choices">${[['smoke','轻薄烟圈'],['ripple','宽柔水波']].map(([v,label])=>`<button data-visual="${v}" class="${prefs.visual===v?'selected':''}" aria-pressed="${prefs.visual===v}">${label}</button>`).join('')}</div>`:'';
-  const nature=m.id==='nature'?`<h3>选择声音</h3><div class="sound-scenes">${PiankeContent.scenes.map(x=>`<button data-scene="${x.id}" class="${selectedScene()===x.id?'selected':''}" aria-pressed="${selectedScene()===x.id}"><span>${x.name}</span><small>${x.hint}</small></button>`).join('')}</div><h3>选择画面</h3><div id="sceneImageChoices" class="scene-image-choices" role="group" aria-label="选择画面"></div><p class="small">每种声音，两处风景。进入后点击画面，也可以切换。</p>`:'';
   const music=['soft','ambient'].includes(m.audio)?`<div class="field music-choice"><label for="startMusic">背景配乐</label><select id="startMusic">${PiankeContent.music.map(x=>`<option value="${x.id}" ${prefs.music===x.id?'selected':''}>${x.name}</option>`).join('')}</select></div>`:'';
   const background=['wind','soft','ambient'].includes(m.audio)?`<div class="field"><label for="startBackground">背景强度</label><input id="startBackground" type="range" min="0" max="100" value="${prefs.backgroundLevel}"></div><p class="small">背景轻声铺底，人声出现时会再降低。</p>`:'';
-  dialog(`<div class="config-shell"><div class="config-main"><span class="badge">${m.fixed?'完整动画跟练':m.game?'按自己的节奏':'留一点空白'}</span><h2 id="dialogTitle">${m.name}</h2><p class="config-description">${m.detail}</p>${durationChoices}${gameChoices}${breathing}${nature}${music}<details class="config-detail"><summary>声音与更多设置</summary><div class="field"><label for="startSound">练习声音</label><select id="startSound"><option value="on" ${m.audio!=='none'||m.voice?'selected':''}>开启</option><option value="off" ${m.audio==='none'&&!m.voice?'selected':''}>静音</option></select></div><div class="field"><label for="startVolume">音量</label><input id="startVolume" type="range" min="0" max="100" value="${prefs.volume}"></div>${background}${m.voice?`<label class="voice-option"><input type="checkbox" id="startVoice" ${prefs.voice?'checked':''}> ${m.id==='focus'?'间隔语音提醒':'人声引导'}</label><p class="small">Marin 轻柔引导 · AI 生成的固定录音，保持原声原速，可关闭。</p>`:''}<p class="small">随时点击画面可唤出暂停、音量与结束。可以保持自己的舒服节奏。</p>${m.id==='eye'?'<a href="assets/eye-guide-sources.md" target="_blank">查看动作来源与说明 ↗</a>':''}</details></div><div class="config-footer"><span class="small">${m.game?'无需赶时间':m.id==='breath'?'不用刻意深呼吸':'给自己留一点空白'}</span><button id="startBtn" class="primary">开始${m.id==='eye'?'跟练':'这段片刻'} <span aria-hidden="true">↗</span></button></div></div>`);
+  dialog(`<div class="config-shell"><div class="config-main"><span class="badge">${m.fixed?'完整动画跟练':m.game?'按自己的节奏':'留一点空白'}</span><h2 id="dialogTitle">${m.name}</h2><p class="config-description">${m.detail}</p>${durationChoices}${gameChoices}${breathing}${music}<details class="config-detail"><summary>声音与更多设置</summary><div class="field"><label for="startSound">练习声音</label><select id="startSound"><option value="on" ${m.audio!=='none'||m.voice?'selected':''}>开启</option><option value="off" ${m.audio==='none'&&!m.voice?'selected':''}>静音</option></select></div><div class="field"><label for="startVolume">音量</label><input id="startVolume" type="range" min="0" max="100" value="${prefs.volume}"></div>${background}${m.voice?`<label class="voice-option"><input type="checkbox" id="startVoice" ${prefs.voice?'checked':''}> ${m.id==='focus'?'间隔语音提醒':'人声引导'}</label><p class="small">Marin 轻柔引导 · AI 生成的固定录音，保持原声原速，可关闭。</p>`:''}<p class="small">随时点击画面可唤出暂停、音量与结束。可以保持自己的舒服节奏。</p>${m.id==='eye'?'<a href="assets/eye-guide-sources.md" target="_blank">查看动作来源与说明 ↗</a>':''}</details></div><div class="config-footer"><span class="small">${m.game?'无需赶时间':m.id==='breath'?'不用刻意深呼吸':'给自己留一点空白'}</span><button id="startBtn" class="primary">开始${m.id==='eye'?'跟练':'这段片刻'} <span aria-hidden="true">↗</span></button></div></div>`);
   $$('[data-duration]').forEach(b=>b.onclick=()=>{duration=+b.dataset.duration;$$('[data-duration]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b);});});
   $$('[data-difficulty]').forEach(b=>b.onclick=()=>{difficulty=+b.dataset.difficulty;$$('[data-difficulty]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b);});});
   $$('[data-visual]').forEach(b=>b.onclick=()=>{prefs.visual=b.dataset.visual;$$('[data-visual]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b);});savePrefs();});
-  renderSceneImageChoices();
-  $$('[data-scene]').forEach(b=>b.onclick=()=>{prefs.scene=b.dataset.scene;$$('[data-scene]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b);});savePrefs();renderSceneImageChoices();const art=$('.art.nature');if(art)art.style.backgroundImage=`url("${selectedSceneImage().src}")`;});
   $('#startBtn').onclick=()=>{
     const config={sound:$('#startSound').value==='on',volume:+$('#startVolume').value,opening:false,voice:!!$('#startVoice')?.checked,scene:selectedScene(),sceneImage:selectedSceneImage().id,music:$('#startMusic')?.value||prefs.music,backgroundLevel:$('#startBackground')?+$('#startBackground').value:prefs.backgroundLevel};
-    clearTimeout(auditionTimer);stopAudio();
-    if(prefs.save===null)askStorage(()=>start(m,config));else start(m,config);
+    beginPractice(m,config);
   };
+}
+function beginPractice(method,config) {
+  clearTimeout(auditionTimer);
+  stopAudio();
+  if(prefs.save===null)askStorage(()=>start(method,config));
+  else start(method,config);
 }
 function askStorage(next) { dialog(`<h2 id="dialogTitle">这段片刻，要留下吗？</h2><p>可以只查看本次，也可以把练习记录保存在当前浏览器。无需账号，以后可以修改。</p><p class="small">未选择保存时，不持久化练习明细。设置偏好会保留；清除浏览器数据会移除本地记录。</p><button id="keep" class="primary wide">保存在这个浏览器</button><button id="discard" class="wide">只看本次，不保留记录</button>`);$('#keep').onclick=()=>{prefs.save=true;savePrefs();next();};$('#discard').onclick=()=>{prefs.save=false;savePrefs();next();}; }
 
@@ -154,6 +162,10 @@ function startBed(type) {
   ambience?.stop({immediate:true});ambience=null;
   if(!audioEnabled||!session)return;
   const s=session;
+  if(type==='gallery'){
+    ambience=PiankeSpaces.mix(s,()=>{if(session===s){audioFailed=true;updateAudioStatus();}});
+    return;
+  }
   const id=type==='wind'?PiankeContent.scenes.find(x=>x.id===s.scene)?.track:['soft','ambient'].includes(type)?s.music:null;
   if(!id||id==='none')return;
   if(!window.PiankeRecordedAudio){audioFailed=true;updateAudioStatus();return;}
@@ -236,18 +248,20 @@ function waitForPresentation(current) {
 }
 async function start(m,config) {
   config={...config,music:PiankeContent.music.some(x=>x.id===config.music)?config.music:prefs.music,backgroundLevel:clamp(config.backgroundLevel,0,100,prefs.backgroundLevel)};
-  closeDialog();stopAudio();audioFailed=false;speechFailed=false;
+  closeDialog();PiankeSpaces.suspendPicker();stopAudio();audioFailed=false;speechFailed=false;
   prefs.volume=config.volume;if(m.voice)prefs.voice=config.voice;
   if(['soft','ambient'].includes(m.audio))prefs.music=config.music;
   if(['wind','soft','ambient'].includes(m.audio))prefs.backgroundLevel=config.backgroundLevel;savePrefs();
   session={method:m,total:m.fixed?PiankeEyeGuide.totalDuration:duration*60,rounds:duration,difficulty,elapsed:0,paused:false,ready:false,sound:config.sound,volume:config.volume,voice:config.voice,scene:config.scene||selectedScene(),music:config.music||prefs.music,backgroundLevel:config.backgroundLevel??prefs.backgroundLevel,opening:0,openingDone:true,lastCue:-1,lastBeat:-1,results:[],round:1,next:1,mistakes:0,roundStart:0,waiting:false,started:new Date().toISOString(),timing:{clickedAt:performance.now()}};
+  if(PiankeSpaces.includes(m.id)) PiankeSpaces.setupSession(session,config);
   if(m.id==='eye')session.eyePacer=PiankeEyeGuide.createPacer();
   session.sceneImage=PiankeContent.scenes.find(x=>x.id===session.scene)?.images.find(x=>x.id===config.sceneImage)?.id||selectedSceneImage(session.scene).id;
   updateFocusLayers();const s=session,box=$('#session');
   box.hidden=false;box.className='session'+(m.id==='breath'?' breath':'')+(m.game?' game-session':'')+(['nature','imagine'].includes(m.id)?' natural':'')+(m.id==='imagine'?' forest-scene':'')+` ${m.id}-session`+(reduceQuery.matches?' reduced-motion':'');box.removeAttribute('style');
   box.tabIndex=-1;box.focus({preventScroll:true});
   $('#sessionLabel').textContent=m.name;$('#viewBtn').textContent='切为浮窗';$('#pauseBtn').textContent='暂停';$('#pauseBtn').setAttribute('aria-label','暂停');$('#volume').value=config.volume;$('#muteBtn').setAttribute('aria-label',config.sound?'静音':'开启声音');$('#muteBtn').classList.toggle('muted',!config.sound);
-  $('#switchSceneImage').hidden=m.id!=='nature';
+  $('#switchSceneImage').hidden=$('#sceneMotion').hidden=!PiankeSpaces.includes(m.id);
+  $('#sceneFit').hidden=m.id!=='gallery';
   $('#motionCanvas').hidden=m.id!=='breath';motion?.resize();
   lastFrame=performance.now();frameCount=0;frames=[];
   if(m.game)setupRound();else renderExperience();
@@ -259,7 +273,7 @@ async function start(m,config) {
   s.timing.audioReadyMs=performance.now()-s.timing.clickedAt;
   await waitForPresentation(s);if(session!==s||epoch!==audioEpoch)return;
   s.timing.presentationReadyMs=performance.now()-s.timing.clickedAt;
-  startBed(m.audio);s.ready=true;
+  startBed(m.audio);s.ready=true;PiankeSpaces.syncPlayback();
   lastFrame=performance.now();if(s.paused)await audioCtx?.suspend();else cue(0);
   drawMotion();updateAudioStatus();
 }
@@ -268,14 +282,14 @@ function renderExperience() {
   PiankeEyeGuide.destroy();
   if(m.id==='breath') html='<div class="breath-copy"><p class="phase-eyebrow" id="phaseLabel">鼻吸 · 4 秒</p><h2 id="breathTitle">鼻子轻轻吸气</h2><p>不用刻意深呼吸</p><p class="closed-eyes" id="phaseHint">前两轮跟随人声，之后跟随提示音</p></div>';
   else if(m.id==='body') html=PiankeBodyGuide.markup()+'<p class="phase-eyebrow" id="bodyRegion">身体扫描 · 可闭眼聆听</p><h2 id="phase">从鼻尖，感受这一刻</h2><p class="subtle" id="guidance">可以闭眼，让身体自然地放着</p>';
-  else if(m.id==='nature') html='<img id="natureImage" class="nature-image" alt=""><div class="nature-caption"><h2 id="natureImageTitle"></h2><p>可以闭眼聆听，让环境陪你停一会儿</p><span>AI 静态画面</span></div>';
+  else if(PiankeSpaces.includes(m.id)){PiankeSpaces.openSession(s);return;}
   else if(m.id==='imagine') html='<h2>想象一处安静的林间</h2><p id="guidance">可以闭眼，给思绪留一点空白</p><span class="scene-credit">Forest Away Path · Seaq68 / CC0</span>';
   else if(m.id==='focus') html='<div class="focus-anchor" aria-hidden="true"></div><h2 class="focus-title" id="phase">让目光轻轻停留</h2><p id="guidance">正常眨眼，不必一直盯紧</p><span class="focus-guide-caption">觉察 · 返回</span>';
   else if(m.id==='sound') html=`<div class="minimal-ring" aria-hidden="true">${icon('speaker')}</div><h2>听见声音，走神后再回来</h2><p>可闭眼，无需点击</p>`;
   else if(m.id==='combo') html='<div class="rest-eye-visual" aria-hidden="true"><svg viewBox="0 0 240 130"><path d="M25 65Q60 12 100 65Q60 110 25 65M140 65Q180 12 215 65Q180 110 140 65"/><circle class="rest-pupil" data-x="63" cx="63" cy="65" r="11"/><circle class="rest-pupil" data-x="178" cx="178" cy="65" r="11"/></svg></div><h2 id="phase">自然地，完整眨几次眼</h2><p id="guidance">不用用力，保持自己的舒服节奏</p>';
   else if(m.id==='eye'){PiankeEyeGuide.mount($('#experience'),{state:s.eyePacer.snapshot(),paused:s.paused,reducedMotion:reduceQuery.matches});return;}
   $('#experience').innerHTML=html;
-  if(m.id==='nature')applyNatureImage();
+
 }
 function cue(t) {
   const s=session;if(!s||!s.ready)return;const m=s.method,e=Math.max(0,t);
@@ -316,7 +330,7 @@ function cue(t) {
     s.eyeDone=state.done;
     const beat=state.step.id+':'+state.beatIndex;
     if(state.practicing&&s.lastBeat!==beat){s.lastBeat=beat;pulse(state.beat===1?330:261.626,.18);}
-  } else if(s.lastCue!==0){s.lastCue=0;if(!m.game)pulse(293.665,2);}
+  } else if(s.lastCue!==0){s.lastCue=0;if(!m.game&&!PiankeSpaces.includes(m.id))pulse(293.665,2);}
 }
 
 function drawMotion() { if(!session||session.method.id!=='breath'||(session.opening&&session.elapsed<session.opening))return;motion?.draw({elapsed:Math.max(0,session.elapsed-session.opening),style:prefs.visual,hue:prefs.hue,theme:prefs.theme,reduced:reduceQuery.matches,inhale:BREATH.inhale,exhale:BREATH.exhale}); }
@@ -374,7 +388,7 @@ function setupRound() {
 function roundDone() {const s=session;s.results.push({round:s.round,seconds:Math.round((s.elapsed-s.roundStart)*100)/100,mistakes:s.mistakes});s.waiting=true;if(s.round>=s.rounds){finish(true);return;}$('#experience').innerHTML=`<div class="minimal-ring">✓</div><h2>这一局完成了</h2><p>按自己的节奏，继续下一局。</p><button id="nextRound" class="primary">开始第 ${s.round+1} 局</button>`;$('#nextRound').onclick=e=>{e.stopPropagation();s.round++;setupRound();};}
 function updateAudioStatus() {
   if(!session)return;const s=session;
-  const bed=s.method.id==='nature'?`${PiankeContent.scenes.find(x=>x.id===s.scene)?.name||'自然'} · 实录声景`:s.method.audio==='none'?'安静练习':s.method.audio==='beat'?'轻柔节拍':['soft','ambient'].includes(s.method.audio)?(PiankeContent.music.find(x=>x.id===s.music)?.name||'安静'):'柔和音色';
+  const bed=s.method.id==='gallery'?PiankeSpaces.audioLabel(s):s.method.id==='nature'?`${PiankeContent.scenes.find(x=>x.id===s.scene)?.name||'自然'} · 实录声景`:s.method.audio==='none'?'安静练习':s.method.audio==='beat'?'轻柔节拍':['soft','ambient'].includes(s.method.audio)?(PiankeContent.music.find(x=>x.id===s.music)?.name||'安静'):'柔和音色';
   $('#audioStatus').textContent=s.paused?'已暂停 · 声音与画面一起停留':!s.sound?'已静音':audioFailed?'声音未能启动，仍可跟随画面':speechFailed?'人声未能播放，仍可跟随文字':!s.ready?'声音准备中':bed+(s.voice&&voiceAvailable?' · Marin 轻柔引导':'');
 }
 async function togglePause(forcePause=false) {
@@ -383,7 +397,7 @@ async function togglePause(forcePause=false) {
   if(forcePause===true||!s.paused){
     // A host hide must cancel an in-flight resume even while paused is still true.
     s.pauseIntent=true;s.resumeToken=(s.resumeToken||0)+1;s.resuming=false;
-    s.paused=true;$('#session').classList.add('paused');
+    s.paused=true;PiankeSpaces.syncPlayback();$('#session').classList.add('paused');
     $('#pauseBtn').textContent='继续';$('#pauseBtn').setAttribute('aria-label','继续');$('#pauseBtn').title='继续';
     if(s.method.id==='eye'){s.eyePacer.setPaused(true,s.elapsed);flushEyeEffects(s);PiankeEyeGuide.update({state:s.eyePacer.snapshot(),paused:true,reducedMotion:reduceQuery.matches});}
     narration?.pause();ambience?.setDucking(false);ambience?.pause();
@@ -408,7 +422,7 @@ async function togglePause(forcePause=false) {
     }
     // Sound/volume may change while the audio graph is being recreated.
     audioEnabled=s.sound;audioVolume=s.volume;adjustGain(s.sound?s.volume/100*.9:0);
-    s.resuming=false;s.paused=false;lastFrame=performance.now();
+    s.resuming=false;s.paused=false;PiankeSpaces.syncPlayback();lastFrame=performance.now();
     if(!ambience&&s.sound)startBed(s.method.audio);else ambience?.resume();
     $('#session').classList.remove('paused');$('#pauseBtn').textContent='暂停';$('#pauseBtn').setAttribute('aria-label','暂停');$('#pauseBtn').title='暂停';
     if(s.method.id==='eye')s.eyePacer.setPaused(false,s.elapsed);
@@ -420,7 +434,9 @@ async function togglePause(forcePause=false) {
 }
 function resultRows(rows) {return rows?.length?rows.map(r=>`<div class="record">第 ${r.round} 局 <span>${r.seconds.toFixed(2)} 秒 · 误点 ${r.mistakes} 次</span></div>`).join(''):'<p>还没有完成的局数。</p>';}
 function finish(completed) {
-  if(!session)return;advance();const s=session;if(s.eyePacer){s.eyePacer.dispose();flushEyeEffects(s);}PiankeEyeGuide.destroy();if(completed&&!s.method.game&&s.method.id!=='eye')s.elapsed=Math.min(s.elapsed,s.total+s.opening);session=null;clearTimeout(controlsTimer);stopAudio();$('#session').hidden=true;$('#session').classList.remove('controls-visible','paused');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  if(!session)return;
+  PiankeSpaces.endSession();
+  advance();const s=session;if(s.eyePacer){s.eyePacer.dispose();flushEyeEffects(s);}PiankeEyeGuide.destroy();if(completed&&!s.method.game&&s.method.id!=='eye')s.elapsed=Math.min(s.elapsed,s.total+s.opening);session=null;clearTimeout(controlsTimer);stopAudio();$('#session').hidden=true;$('#session').classList.remove('controls-visible','paused');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   const record={name:s.method.name,date:new Date().toLocaleString('zh-CN'),completed,seconds:Math.round(s.elapsed),rounds:s.results,demo:!!s.method.demo};
   if(prefs.save===true&&!s.method.demo){history.unshift(record);history=history.slice(0,100);try{localStorage.setItem('pianke.records',JSON.stringify(history));}catch{toast('本次记录保存失败，结果仍可查看。');}}
   dialog(`<span class="badge">${s.method.demo?'界面演示结束':completed?'这段片刻，完成了':'已提前结束'}</span><h2 id="dialogTitle">${completed?'慢慢回到你的节奏。':'到这里，也可以。'}</h2><p>${s.method.demo?'整套眼保健操待核验，此样机不计练习记录。':completed?'准备好了，就继续手边的阅读。':'未完成的部分没有记为完成。'}</p>${s.method.game?resultRows(s.results)+(completed?'':'<p class="small">未完成局不计入各局结果。</p>'):`<p class="elapsed-result">本次停留 ${formatTime(s.elapsed)}${s.opening?'（含可选开场）':''}</p>`}<p class="small">${prefs.save===true&&!s.method.demo?'已保存在当前浏览器。':'只显示本次结果，关闭后不保留练习明细。'}</p><button id="backWork" class="primary wide">收起，回到工作</button><button id="backHome" class="wide">返回方法</button>`);
@@ -440,8 +456,8 @@ function finish(completed) {
 function hideControls() {clearTimeout(controlsTimer);if(session?.paused||controlsAdjusting)return;$('#session').classList.remove('controls-visible');}
 function showControls() {if(!session)return;clearTimeout(controlsTimer);$('#session').classList.add('controls-visible');controlsTimer=setTimeout(()=>{if(session?.paused||controlsAdjusting||(keyboardMode&&document.activeElement?.closest('.session-chrome'))){showControls();return;}hideControls();},5000);}
 function toggleControls() {if($('#session').classList.contains('controls-visible'))hideControls();else showControls();}
-function collapse() {$('.app').hidden=true;$('#wake').hidden=false;$('#menuToggle').setAttribute('aria-expanded','false');}
-function wake() {$('.app').hidden=false;$('#wake').hidden=true;$('#menuToggle').setAttribute('aria-expanded','true');}
+function collapse() {PiankeSpaces.suspendPicker();$('.app').hidden=true;$('#wake').hidden=false;$('#menuToggle').setAttribute('aria-expanded','false');}
+function wake() {$('.app').hidden=false;PiankeSpaces.resumePicker();$('#wake').hidden=true;$('#menuToggle').setAttribute('aria-expanded','true');}
 function setFloating(value) {
   if(!session)return;const box=$('#session');if(value&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});box.classList.toggle('floating',value);box.removeAttribute('style');$('#viewBtn').textContent=value?'沉浸展开':'切为浮窗';if(value){const left=Math.max(10,(innerWidth-Math.min(420,innerWidth-20))/2);box.style.left=left+'px';box.style.top=Math.max(35,Math.min(100,innerHeight-box.offsetHeight-10))+'px';}motion?.resize();drawMotion();showControls();
 }
@@ -460,12 +476,14 @@ function records() {dialog(`<h2 id="dialogTitle">留下的片刻</h2><p class="s
 function showReminder(style,preview) {const n=$('#notice');clearTimeout(toast.timer);n.className='notice'+(style==='full'?' full':'');n.hidden=false;n.innerHTML=`<span class="badge">${preview?'提醒样式预览':'页面计时提醒'}</span><h2>要不要，停留片刻？</h2><p>如果正读到投入处，也可以稍后再来。</p><div><button id="takeBreak" class="primary">打开片刻</button><button id="snooze">5 分钟后</button><button id="ignore">忽略</button></div>`;$('#takeBreak').onclick=()=>{n.hidden=true;closeDialog();wake();};$('#ignore').onclick=()=>n.hidden=true;$('#snooze').onclick=()=>{n.hidden=true;if(!reminder)reminder={interval:300,style,mode:'fixed',once:true};reminder.due=performance.now()+300000;};}
 setInterval(()=>{if(!reminder||performance.now()<reminder.due)return;if(session){reminder.due=performance.now()+300000;return;}const r=reminder;showReminder(r.style,false);if(r.once)reminder=null;else r.due=performance.now()+r.interval*1000;},500);
 function about() {
-  dialog(`<span class="badge">片刻 · 0.3.6</span><h2 id="dialogTitle">留一点空白。</h2><p>保留原有极简界面，新增雾光玻璃、暮色玻璃与更柔和的界面过渡。</p><h3>这轮更新</h3><p>4 秒吸气、6 秒呼气；简洁设置与首屏开始；身体扫描从五官向下；视觉聚焦增加间隔提醒；舒尔特 5 / 10 局、视觉搜索 10 / 20 / 30 局；完整六节眼保健操动画与轻缓方向性眼动。</p><h3>声音与自然画面</h3><p>已接入 A01–A07 七种实录声景，包括小溪、海岸与火声；Fluidscape、Meditation Impromptu 01、Peace of Mind、Tranquility 四首背景配乐，也可选择安静。人声出现时背景自动降低，暂停和收起时同步停声。Marin 轻柔人声已接入所有固定引导，为 AI 生成录音，保持原声原速，可关闭。自然声景已接入十四张 AI 静态画面，每种声音可选自然或城市 / 室内两种风景。进入后点击画面可切换，声音持续播放。</p><p class="small">练习时长是产品预设，不承诺注意力、阅读或视力改善。按摩示意按公开教学资料原创绘制，尚未经过专业人员逐图审校。</p><p><a href="assets/ASSETS.md" target="_blank">素材来源</a> · <a href="assets/audio/LICENSES.md" target="_blank">声音来源与许可</a> · <a href="assets/eye-guide-sources.md" target="_blank">眼部动作来源</a></p>`);
+  dialog(`<span class="badge">片刻 · 0.4.0</span><h2 id="dialogTitle">留一点空白。</h2><p>在名画里听风与水，在熟悉的自然声景中看潮汐、雨丝和火光。</p><h3>练习方式</h3><p>4 秒吸气、6 秒呼气；简洁设置与首屏开始；身体扫描从五官向下；视觉聚焦增加间隔提醒；舒尔特 5 / 10 局、视觉搜索 10 / 20 / 30 局；完整六节眼保健操动画与轻缓方向性眼动。</p><h3>声音与自然画面</h3><p>已接入 A01–A07 七种实录声景，包括小溪、海岸与火声；Fluidscape、Meditation Impromptu 01、Peace of Mind、Tranquility 四首背景配乐，也可选择安静。人声出现时背景自动降低，暂停和收起时同步停声。Marin 轻柔人声已接入所有固定引导，为 AI 生成录音，保持原声原速，可关闭。自然声景的十四处风景和名画空间的四幅作品均可选择动态或静画。点击画面唤出控制，左右方向键可切换。名画可看完整构图，也可铺满屏幕。</p><p class="small">练习时长是产品预设，不承诺注意力、阅读或视力改善。按摩示意按公开教学资料原创绘制，尚未经过专业人员逐图审校。</p><p><a href="assets/ASSETS.md" target="_blank">素材来源</a> · <a href="assets/gallery/SOURCES.md" target="_blank">馆藏与授权</a> · <a href="assets/audio/LICENSES.md" target="_blank">声音来源与许可</a> · <a href="assets/eye-guide-sources.md" target="_blank">眼部动作来源</a></p>`);
 }
 
 $$('[data-category]').forEach(b=>b.onclick=()=>{category=b.dataset.category;renderCards();});$('.brand').onclick=e=>{e.preventDefault();category='relax';renderCards();};$('#recordsBtn').onclick=records;$('#settingsBtn').onclick=settings;$('#aboutBtn').onclick=about;$('#miniBtn').onclick=collapse;$('#wake').onclick=wake;$('#menuToggle').onclick=()=>$('.app').hidden?wake():collapse();
 $('#pauseBtn').onclick=e=>{e.stopPropagation();togglePause();};$('#endBtn').onclick=$('#endControlBtn').onclick=e=>{e.stopPropagation();finish(false);};$('#viewBtn').onclick=e=>{e.stopPropagation();setFloating(!$('#session').classList.contains('floating'));};$('#fullscreenBtn').onclick=e=>{e.stopPropagation();toggleNativeFullscreen();};
-$('#switchSceneImage').onclick=e=>{e.stopPropagation();if(session?.method.id!=='nature')return;const scene=PiankeContent.scenes.find(x=>x.id===session.scene);session.sceneImage=scene.images.find(x=>x.id!==session.sceneImage).id;rememberSceneImage(scene.id,session.sceneImage);applyNatureImage();showControls();};
+$('#switchSceneImage').onclick=()=>PiankeSpaces.step(1);
+$('#sceneFit').onclick=()=>PiankeSpaces.toggleFit();
+$('#sceneMotion').onclick=()=>PiankeSpaces.toggleMotion();
 $('#muteBtn').onclick=async e=>{
   e.stopPropagation();if(!session)return;const current=session;
   current.sound=!current.sound;audioEnabled=current.sound;
@@ -494,6 +512,9 @@ let lastFullscreenExit=-1000;
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)lastFullscreenExit=performance.now();updateFullscreenLabel();motion?.resize();drawMotion();});
 document.addEventListener('pointerdown',()=>keyboardMode=false);
 document.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight'].includes(e.key)&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.target.closest('input,select,textarea')){
+    if(PiankeSpaces.step(e.key==='ArrowRight'?1:-1)){e.preventDefault();return;}
+  }
   if(e.key==='Tab'){keyboardMode=true;if(session)showControls();const root=!$('#overlay').hidden?$('#dialog'):session?$('#session'):null;if(root){const focus=[...root.querySelectorAll('button:not(:disabled),input,select,summary,a')].filter(el=>el.getClientRects().length&&!el.closest('details:not([open]) :not(summary)'));const first=focus[0],last=focus.at(-1);if(e.shiftKey&&(document.activeElement===first||!focus.includes(document.activeElement))){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(document.activeElement===last||!root.contains(document.activeElement))){e.preventDefault();first?.focus();}}}
   if(e.key.toLowerCase()==='k'&&e.metaKey&&e.shiftKey){e.preventDefault();wake();if(session)showControls();}
   if(e.key==='Escape'){if(!$('#notice').hidden){$('#notice').hidden=true;return;}if(!$('#overlay').hidden){closeDialog();return;}if(session){if(document.fullscreenElement||performance.now()-lastFullscreenExit<250)return;if(!$('#session').classList.contains('floating'))setFloating(true);else showControls();}else collapse();}
@@ -508,7 +529,7 @@ function handlePageHide() {
   if(current&&!preserve){
     // Startup has not finished, and its old audio epoch is now invalid. Cancel
     // this unstarted session instead of restoring a permanently !ready screen.
-    PiankeEyeGuide.destroy();session=null;clearTimeout(controlsTimer);
+    PiankeEyeGuide.destroy();PiankeSpaces.endSession();session=null;clearTimeout(controlsTimer);
     $('#session').hidden=true;$('#session').classList.remove('controls-visible','paused');updateFocusLayers();
   }
   motion?.destroy();
@@ -517,4 +538,4 @@ window.addEventListener('pagehide',handlePageHide);
 reduceQuery.addEventListener('change',()=>{if(session){$('#session').classList.toggle('reduced-motion',reduceQuery.matches);drawMotion();}});
 applyAppearance();renderCards();$('#menuToggle').setAttribute('aria-expanded','true');
 
-window.piankeDiagnostics=()=>({version:"0.3.6",build:13,theme:prefs.theme,method:session?.method.id||null,ready:session?.ready??false,paused:session?.paused??false,elapsed:session?.elapsed??null,phase:$("#session").dataset.breathPhase||null,timing:session?.timing?{...session.timing}:null,frameIntervals:frames.slice(),audioState:audioCtx?.state||"not-created",activeAudioNodes:nodes.length,recordedAudio:ambience?.diagnostics()||null,narration:narration?.diagnostics()||null});
+window.piankeDiagnostics=()=>({version:"0.4.0",build:14,theme:prefs.theme,method:session?.method.id||null,ready:session?.ready??false,paused:session?.paused??false,elapsed:session?.elapsed??null,phase:$("#session").dataset.breathPhase||null,timing:session?.timing?{...session.timing}:null,frameIntervals:frames.slice(),space:PiankeSpaces.diagnostics(),audioState:audioCtx?.state||"not-created",activeAudioNodes:nodes.length,recordedAudio:ambience?.diagnostics()||null,narration:narration?.diagnostics()||null});
