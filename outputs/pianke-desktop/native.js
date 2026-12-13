@@ -130,6 +130,7 @@
     } else if (!session) {
       clearTimeout(auditionTimer);
       PiankeSpaces.suspendPicker();
+      PiankeJourneys.suspend();
       stopAudio();
     }
     return {practice:!!session, paused:session?.paused ?? false};
@@ -194,10 +195,11 @@
     return original.dialog(adapted);
   };
   about = function () {
-    dialog(`<span class="badge">片刻 · Mac 0.4.0</span><h2 id="dialogTitle">留一点空白。</h2>
+    dialog(`<span class="badge">片刻 · Mac 0.5.3</span><h2 id="dialogTitle">留一点空白。</h2>
       <p>留一点空白，让注意力慢慢回来。烟圈与水波由这台 Mac 实时绘制，随 4 秒吸气、6 秒呼气展开和散去。</p>
       <h3>桌面体验</h3><p>点击 Mac 菜单栏水波图标${shortcutRegistered() ? '，或按 ⌘ ⇧ K' : ''}随时呼出。选择练习后，在首屏设置并开始。支持玻璃面板、沉浸全屏和可拖动浮窗。控制默认隐藏，点击画面唤出；收起时暂停，再次打开后可以继续。界面过渡遵循系统的减少动态效果设置。</p>
       <h3>练习与记录</h3><p>四个入口、手动时长与局数、真实点击结果、声音与动效同步暂停。记录按你的选择保存在这台 Mac，没有账号或云同步。提醒使用应用内计时；累计电脑使用时间、锁屏感知和系统通知待接入。</p>
+      <h3>引导想象与眼睛休息</h3><p>云上列车、听雨花房、星海鲸游和林间小径各有两句开场，可分别选择环境声与配乐。引导为 Marin AI 生成的本地原速录音，可关闭。眼保健操先定位，再看双手按节拍示范。头部图由 AI 辅助制作，手势由三维模型渲染，尚未经专业审校。</p>
       <h3>名画空间与自然声景</h3><p>四幅馆藏画作与十四个自然声景可切换动态和静画。点画面唤出控制，按左右键换画。名画可看完整构图或铺满屏幕。动态为片刻制作的循环影像。</p><h3>素材与练习说明</h3><p>自然画面、声音及眼部练习的来源与适用说明见各练习页和随附资料。练习记录只反映本次操作，不代表放松、注意力或视力改善的测量。</p>
       <p><a href="assets/ASSETS.md" target="_blank">图像与声音来源</a> · <a href="README.md" target="_blank">启动与研究说明</a></p>`);
   };

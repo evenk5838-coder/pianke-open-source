@@ -1,69 +1,47 @@
-/* 片刻 · Luminous 3D body guide. Motion is supplied only by active elapsed time. */
+/* Keep the full-resolution seated silhouette fixed. The same alpha mask
+   clips the warm lights, including during a two-region crossfade. */
 .body-guide{
-  --bg-light:#f5fcff;
-  --bg-light-tint:#bddff6;
-  --bg-air:#accde8;
-  --bg-wave:#f9fdff;
-  --bg-wave-shade:#7eabd2;
-  --bg-attention-presence:.78;
-  --bg-air-presence:.82;
-  position:relative;isolation:isolate;flex:none;
-  width:min(760px,77vw,calc(59vh * 1.28205));max-width:100%;
-  aspect-ratio:1000/780;margin:-26px 0 -23px;pointer-events:none;
+  position:relative;isolation:isolate;flex:none;pointer-events:none;
+  width:min(760px,77vw);aspect-ratio:1000/780;--bg-light:#fff4cf;--bg-light-tint:#fec876;
 }
-.body-guide .bg-figure{display:block;width:100%;height:100%;overflow:visible}
-.body-guide .bg-figure image{image-rendering:auto}
-.body-guide .bg-person-image{opacity:.99;filter:drop-shadow(0 9px 18px #779fc318) drop-shadow(0 0 18px #d6edfc40)}
-.body-guide .bg-light-core{stop-color:var(--bg-light);stop-opacity:.94}
-.body-guide .bg-light-mid{stop-color:var(--bg-light-tint);stop-opacity:.46}
-.body-guide .bg-light-edge{stop-color:var(--bg-light-tint);stop-opacity:0}
-.body-guide .bg-air-core{stop-color:var(--bg-air);stop-opacity:.17}
-.body-guide .bg-air-middle{stop-color:var(--bg-air);stop-opacity:.055}
-.body-guide .bg-air-edge{stop-color:var(--bg-air);stop-opacity:0}
-.body-guide .bg-air{opacity:var(--bg-air-presence)}
-.body-guide .bg-floor{fill:var(--bg-air);opacity:.10}
-.body-guide .bg-region{opacity:0}
-.body-guide .bg-region.is-active{opacity:1}
-.body-guide .bg-attention{opacity:var(--bg-attention-presence);mix-blend-mode:screen}
-.body-guide .bg-local-haze{opacity:.62}
-.body-guide .bg-local-light{opacity:.85}
-.body-guide .bg-rear-waves,.body-guide .bg-front-waves{fill:none;stroke-linecap:round}
-.body-guide .bg-wave-light{stroke:var(--bg-wave)}
-.body-guide .bg-wave-haze{stroke:var(--bg-wave);opacity:.27}
-.body-guide .bg-wave-shadow{stroke:var(--bg-wave-shade);opacity:.085}
-.body-guide .bg-front-waves{mix-blend-mode:screen}
-.body-guide .bg-front-arc{stroke:var(--bg-wave);stroke-width:10;opacity:.08}
-.body-guide.bg-preview{
-  width:100%;height:100%;max-width:none;aspect-ratio:auto;margin:0;
-  display:grid;place-items:center;overflow:hidden;
-  background:radial-gradient(ellipse at 50% 44%,#d0e4f633,transparent 70%);
+.body-guide .bg-air{
+  position:absolute;left:11%;width:78%;height:87%;top:0;
+  border-radius:50%;will-change:opacity;
+  background:radial-gradient(ellipse closest-side,#fff8,#c1e6ff61 62%,transparent);
 }
-.body-guide.bg-preview .bg-figure{width:100%;height:100%;max-height:100%}
-.art.body .body-guide{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-width:none}
-.art.body .body-guide .bg-figure{display:block;width:100%;height:100%;max-height:100%;stroke:none;fill:none}
-.body-guide.bg-preview .bg-person-image{filter:drop-shadow(0 4px 12px #739fc21a) drop-shadow(0 0 10px #e1f5ff26)}
-.body-guide.bg-preview .bg-attention,.body-guide.bg-preview .bg-rear-waves,.body-guide.bg-preview .bg-front-waves{display:none}
-.body-guide.bg-preview .bg-floor{opacity:.08}
-.body-guide.bg-preview .bg-air{opacity:.70}
-.body-guide.bg-paused,.body-guide.bg-paused *{animation-play-state:paused!important}
-.body-guide.bg-reduced,.body-guide.bg-reduced *{animation:none!important;transition:none!important}
+.body-guide .bg-waves{position:absolute;inset:0}
+.bg-waves i{
+  position:absolute;top:63.795%;height:19.846%;left:-3.8%;width:107.6%;
+  opacity:0;will-change:transform,opacity;transform-origin:center;
+  background:radial-gradient(ellipse closest-side,transparent 75%,
+    #8cbbdd13 83%,#f5fdff52 87%,#fff6 89%,#fff 90.25%,#fff8 91.6%,#91bcde3b 94%,transparent 100%);
+}
+.body-guide .bg-person-image,.body-guide .bg-attention{
+  position:absolute;width:62%;height:auto;aspect-ratio:1;left:19%;top:0;
+}
+.body-guide .bg-person-image{display:block;object-fit:contain}
+.body-guide .bg-attention{
+  -webkit-mask:url("assets/body-luminous-v3.png") center/contain no-repeat;
+  mask:url("assets/body-luminous-v3.png") center/contain no-repeat;
+}
+.bg-attention .bg-region{position:absolute;inset:0;opacity:0}
+.bg-attention .bg-region i{
+  display:block;position:absolute;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse closest-side,var(--bg-light) 2%,var(--bg-light-tint) 24%,#ffd79a75 54%,transparent);
+}
+.body-guide[data-theme="dusk"] .bg-air{background:radial-gradient(ellipse closest-side,#b4d9ff3d,transparent)}
+.body-guide[data-theme="dusk"] .bg-waves i{
+  background:radial-gradient(ellipse closest-side,transparent 72%,#86c4ff28 83%,#bcddff66 89%,#d7eeffdf 90.25%,#b3d7fe40 92%,transparent);
+}
+.art.body .body-guide.bg-preview{
+  width:100%;height:100%;position:absolute;inset:0;display:grid;place-items:center;
+  overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#d0e4f633,transparent 70%);
+}
+.art.body .bg-preview .bg-person-image{position:static;width:100%;height:100%;min-height:0;object-fit:contain;max-height:100%}
 
-.body-guide[data-theme="dusk"],html[data-theme="dusk"] .body-guide:not([data-theme]){
-  --bg-light:#e8f8ff;--bg-light-tint:#bce3ff;--bg-air:#9ec9ed;
-  --bg-wave:#cdeaff;--bg-wave-shade:#78a6cd;
-}
-.body-guide[data-theme="dusk"] .bg-person-image,html[data-theme="dusk"] .body-guide:not([data-theme]) .bg-person-image{
-  filter:drop-shadow(0 8px 22px #142a4540) drop-shadow(0 0 24px #c5e8ff45);
-}
-.body-guide[data-theme="dusk"] .bg-attention,html[data-theme="dusk"] .body-guide:not([data-theme]) .bg-attention{opacity:calc(var(--bg-attention-presence) * .74)}
-.body-guide[data-theme="dusk"] .bg-air-core,html[data-theme="dusk"] .body-guide:not([data-theme]) .bg-air-core{stop-opacity:.105}
-.body-guide[data-theme="dusk"] .bg-floor,html[data-theme="dusk"] .body-guide:not([data-theme]) .bg-floor{opacity:.08}
-.body-guide[data-theme="dusk"] .bg-wave-shadow,html[data-theme="dusk"] .body-guide:not([data-theme]) .bg-wave-shadow{opacity:.025}
-.body-guide[data-theme="dusk"].bg-preview,html[data-theme="dusk"] .body-guide.bg-preview:not([data-theme]){background:radial-gradient(ellipse at 50% 44%,#a1ceef0d,transparent 70%)}
 
-@media(max-width:760px){.body-guide{width:min(620px,91vw,calc(51vh * 1.28205));margin:-17px 0 -19px}}
-@media(max-width:480px){.body-guide{width:min(100%,calc(46vh * 1.28205));margin:-15px 0 -17px}}
-@media(max-height:760px){.body-guide{width:min(680px,76vw,calc(52vh * 1.28205));margin:-22px 0 -20px}}
-@media(max-height:600px){.body-guide{width:min(520px,73vw,calc(45vh * 1.28205));margin:-18px 0 -20px}}
-.session.floating .body-guide{width:min(410px,100%,calc(42vh * 1.28205));max-height:59%;margin:-12px 0 -13px}
-@media(prefers-reduced-motion:reduce){.body-guide,.body-guide *{animation:none!important;transition:none!important}}
+/* The closing cue lights the whole figure softly without hiding its texture. */
+.bg-attention [data-region="17"] i{
+  background:radial-gradient(ellipse closest-side,#fffde9aa 2%,#ffeca771 35%,#f9e5bc36 67%,transparent);
+}
+@media(prefers-reduced-motion:reduce){.bg-waves i,.body-guide .bg-air{will-change:auto}}

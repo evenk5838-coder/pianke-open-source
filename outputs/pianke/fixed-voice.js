@@ -11,6 +11,8 @@
       onActivity(active);
     }
     function release(item) {
+      clearInterval(item.watch);
+      item.audio.onended=item.audio.onerror=item.audio.onplaying=null;
       item.audio.pause();
       item.audio.removeAttribute('src');
       item.audio.load();
@@ -40,10 +42,28 @@
         current = null; item.settled = true; onActivity(false); release(item);
         onfinish?.(reason, error);
       };
+      // Only check progress when an utterance is active. Never use wall-clock
+      // length as a substitute for a healthy playback end.
+      function observeProgress(){
+        if(!valid(item)||item.paused||!item.started)return;
+        const pos=audio.currentTime,now=performance.now();
+        if(!Number.isFinite(pos))return;
+        if(pos>item.position+.006||pos<item.position){item.position=pos;item.changedAt=now;return;}
+        const idle=now-item.changedAt;
+        // Let WebKit dispatch the queued native ended event before cleaning up.
+        if(idle<800)return;
+        if(audio.ended){finish('end');return;}
+        const duration=audio.duration;
+        // Some engines stall at the last audio sample but omit 'ended'.
+        if(Number.isFinite(duration)&&duration>0&&pos>=duration-.015){finish('end');return;}
+        if(idle>3000)finish('error','recording-stalled');
+      }
       audio.onplaying = () => {
         if (!valid(item)) return;
         // play() may resolve after a pause or host hide. Never resume implicitly.
         if (item.paused) { audio.pause(); return; }
+        item.changedAt=performance.now();item.position=audio.currentTime||0;
+        if(!item.watch)item.watch=setInterval(observeProgress,300);
         activity(item, true);
         if (!item.started) { item.started = true; onstart?.(); }
       };
@@ -51,6 +71,7 @@
       audio.onerror = () => finish('error', 'recording-unavailable');
       function begin() {
         if (!valid(item) || item.paused) return false;
+        item.changedAt=performance.now();
         const attempt = ++item.playAttempt;
         audio.playbackRate = 1;
         try {

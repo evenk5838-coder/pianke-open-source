@@ -11,7 +11,7 @@ const METHODS = [
   {id:'body',cat:'relax',name:'身体扫描',desc:'从头到脚，留意身体此刻的感受',times:[5,10],detail:'坐得舒服一些，可以闭眼听引导。睁眼时，人形轮廓会在当前部位微微亮起。不需要收紧、按摩或改变什么。',audio:'soft',voice:true,closed:true},
   {id:'nature',cat:'relax',name:'自然声景',desc:'水声、微风与火声，陪你停一会儿',times:[3,5,10],detail:'选一种声音，让环境陪你停一会儿。可以睁眼，也可以闭眼聆听。',audio:'wind',voice:false,closed:true},
   {id:'gallery',cat:'gallery',name:'名画空间',times:[3,5,10],audio:'gallery',voice:false},
-  {id:'imagine',cat:'relax',name:'引导想象',desc:'跟随简短语音，想象安静的湖边',times:[5,10],detail:'闭眼想象一处安静、安全的林间。不需要清晰画面，人声之间会留出长一些的安静时间。',audio:'soft',voice:true,closed:true},
+  {id:'imagine',cat:'relax',name:'引导想象',desc:'选一个故事，跟着声音去远方',times:[5,10],detail:'选个想去的地方。可以闭眼听，也可以看着画面，安静地坐一会儿。',audio:'soft',voice:true,closed:true},
   {id:'focus',cat:'focus',name:'视觉聚焦',desc:'在简短提醒中，练习觉察与返回',times:[3,5],detail:'轻轻观察圆心与周围的明暗。简短人声会间隔提醒你觉察注意力，发现走神就回来，不必一直盯紧。',audio:'none',voice:true},
   {id:'sound',cat:'focus',name:'声音聚焦',desc:'关注柔和音色，听见下一声就回来',times:[3,5],detail:'留意每隔几秒出现的柔和音色，不必数拍，也不需要点击。',audio:'bell',voice:true,closed:true},
   {id:'schulte',cat:'focus',name:'舒尔特表',desc:'从 1 开始，按顺序找到每个数字',times:[5,10],detail:'依次点击数字。点错可以继续，练习中不展示成绩。默认 4×4，难度由你选择，不自动改变。',audio:'none',voice:false,game:true},
@@ -27,12 +27,12 @@ const CATEGORIES = {
   eyes:['眼睛休息','暂时放下文字，留一点空白','两种方式 · 随时可以停止']
 };
 const BREATH = {inhale:4,exhale:6}; // Experience pacing, not a clinical prescription.
-const defaults = {save:null,volume:22,opacity:73,hue:212,visual:'smoke',voice:true,theme:'minimal',scene:'water',sceneImages:{},music:'M01',backgroundLevel:70};
+const defaults = {save:null,volume:22,opacity:73,hue:212,visual:'ripple',voice:true,theme:'minimal',scene:'water',sceneImages:{},music:'M01',backgroundLevel:70};
 let prefs = {...defaults};
 try { const p = JSON.parse(localStorage.getItem('pianke.prefs') || '{}'); prefs = {...defaults,...p}; } catch {}
 if (![true,false,null].includes(prefs.save)) prefs.save = null;
 prefs.volume = clamp(prefs.volume,0,100,22); prefs.opacity = clamp(prefs.opacity,35,95,73); prefs.hue = clamp(prefs.hue,0,360,212);
-if (!['smoke','ripple'].includes(prefs.visual)) prefs.visual = 'smoke';
+if (!['smoke','ripple'].includes(prefs.visual)) prefs.visual = 'ripple';
 if (!['minimal','mist','dusk'].includes(prefs.theme)) prefs.theme = 'minimal';
 // Keep legacy scene preferences intact; use a supported recording until chosen anew.
 function selectedScene() { return PiankeContent.scenes.some(x=>x.id===prefs.scene)?prefs.scene:'water'; }
@@ -76,6 +76,8 @@ function applyAppearance() {
 }
 function toast(message) { clearTimeout(toast.timer); const n=$('#notice'); n.className='notice'; n.textContent=message; n.hidden=false; toast.timer=setTimeout(()=>n.hidden=true,3500); }
 function renderCards() {
+  PiankeJourneys.dispose();
+  $('#guidePage').replaceChildren();$('#guidePage').hidden=true;
   PiankeSpaces.disposePicker();
   const gallery=category==='gallery';
   $('#galleryPage').hidden=!gallery;
@@ -89,21 +91,34 @@ function renderCards() {
     return;
   }
   $('#galleryPage').replaceChildren();
-  $('#cards').innerHTML=METHODS.filter(m=>m.cat===category).map(m=>`<button class="card" data-method="${m.id}" aria-label="${m.name}，${m.desc}"><div class="art ${m.id}" aria-hidden="true">${m.id==='body'?PiankeBodyGuide.markup({preview:true}):''}</div><div class="cardcontent"><div class="cardtitle">${m.name}<i aria-hidden="true">↗</i></div><p>${m.desc}</p><div class="cardmeta"><span class="duration">${clockIcon}${m.fixed?'完整六节 · 跟随节拍':m.times.join(' · ')+(m.game?' 局':' 分钟')}</span>${m.closed?`<span class="eyebadge">${closedEye}可闭眼</span>`:`<span class="badge">${m.fixed?'动画跟练':m.game?'点击练习':m.id==='focus'?'轻引导':'无需点击'}</span>`}</div></div></button>`).join('');
+  $('#cards').innerHTML=METHODS.filter(m=>m.cat===category).map(m=>`<button class="card" data-method="${m.id}" aria-label="${m.name}，${m.desc}"><div class="art ${m.id}" aria-hidden="true">${m.id==='body'?PiankeBodyGuide.markup({preview:true}):PiankePractice.cover(m.id)}</div><div class="cardcontent"><div class="cardtitle">${m.name}<i aria-hidden="true">↗</i></div><p>${m.desc}</p><div class="cardmeta"><span class="duration">${clockIcon}${m.fixed?'完整六节 · 跟随节拍':m.times.join(' · ')+(m.game?' 局':' 分钟')}</span>${m.closed?`<span class="eyebadge">${closedEye}可闭眼</span>`:`<span class="badge">${m.fixed?'动画跟练':m.game?'点击练习':m.id==='focus'?'轻引导':'无需点击'}</span>`}</div></div></button>`).join('');
   $$('[data-method]').forEach(b=>b.onclick=()=>configure(b.dataset.method));
   const natureArt=$('.art.nature');if(natureArt)natureArt.style.backgroundImage=`url("${selectedSceneImage().src}")`;
 }
 let dialogReturn = null;
 function updateFocusLayers() { const blocked=!!session||!$('#overlay').hidden; $$('.app,.macbar,#wake').forEach(el=>el.inert=blocked); }
-function dialog(content) { if($('#dialog .space-picker'))PiankeSpaces.disposePicker();else PiankeSpaces.suspendPicker(); if($('#overlay').hidden) dialogReturn=document.activeElement; $('#dialog').innerHTML=`<button class="close" aria-label="关闭">×</button>${content}`; $('#overlay').hidden=false; updateFocusLayers(); $('#dialog .close').onclick=closeDialog; $('#dialog').focus(); }
+function dialog(content) { PiankeJourneys.suspend(); if($('#dialog .space-picker'))PiankeSpaces.disposePicker();else PiankeSpaces.suspendPicker(); if($('#overlay').hidden) dialogReturn=document.activeElement; $('#dialog').innerHTML=`<button class="close" aria-label="关闭">×</button>${content}`; $('#overlay').hidden=false; updateFocusLayers(); $('#dialog .close').onclick=closeDialog; $('#dialog').focus(); }
 function closeDialog() {
   if($('#dialog .space-picker')) PiankeSpaces.disposePicker();
   $('#overlay').hidden=true;
-  if(!session)PiankeSpaces.resumePicker();
+  if(!session){PiankeSpaces.resumePicker();PiankeJourneys.resume();}
   updateFocusLayers(); if(!session) { clearTimeout(auditionTimer); stopAudio(); } if(dialogReturn?.isConnected&&!dialogReturn.closest('[inert]')) dialogReturn.focus({preventScroll:true}); }
 function configure(id) { chosen=METHODS.find(m=>m.id===id); duration=chosen.times[0]; difficulty=4; drawConfig(); }
+function guidePage(method){
+  PiankeSpaces.disposePicker();PiankeJourneys.dispose();
+  $('#cards').hidden=$('.panel-intro').hidden=$('#galleryPage').hidden=true;
+  const page=$('#guidePage');
+  page.hidden=false;
+  page.innerHTML=`<div class="guide-path"><button aria-label="返回${CATEGORIES[method.cat][0]}">${icon('chevron')}${CATEGORIES[method.cat][0]}</button><span aria-hidden="true">/</span><h1>${method.name}</h1></div><div class="guide-inner"></div>`;
+  const back=$('.guide-path button');
+  back.onclick=()=>{renderCards();$(`[data-method="${method.id}"]`)?.focus({preventScroll:true});};
+  if(method.id==='imagine')PiankeJourneys.open($('.guide-inner'));
+  else PiankePortrait.chooser($('.guide-inner'),method);
+  $('.app').scrollTop=0;back.focus({preventScroll:true});
+}
 function drawConfig() {
   const m=chosen;
+  if(m.id==='imagine'||m.id==='eye'){guidePage(m);return;}
   if(PiankeSpaces.includes(m.id)){
     PiankeSpaces.picker(m);
     return;
@@ -162,7 +177,7 @@ function startBed(type) {
   ambience?.stop({immediate:true});ambience=null;
   if(!audioEnabled||!session)return;
   const s=session;
-  if(type==='gallery'){
+  if(type==='gallery'||s.method.id==='imagine'){
     ambience=PiankeSpaces.mix(s,()=>{if(session===s){audioFailed=true;updateAudioStatus();}});
     return;
   }
@@ -180,7 +195,10 @@ function speak(text,force=false,lifecycle=null) {
   if(session&&(!session.sound||!session.voice||session.paused)&&!force)return null;
   return narration.play(text,{
     volume:(session?.volume??audioVolume)/100,
-    onstart(){lifecycle?.onstart?.();},
+    onstart(){
+      if(speechFailed&&session){speechFailed=false;updateAudioStatus();}
+      lifecycle?.onstart?.();
+    },
     onfinish(reason,error){
       if(reason==='error'){speechFailed=true;if(session)updateAudioStatus();}
       lifecycle?.onfinish?.(reason,error);
@@ -250,17 +268,19 @@ async function start(m,config) {
   config={...config,music:PiankeContent.music.some(x=>x.id===config.music)?config.music:prefs.music,backgroundLevel:clamp(config.backgroundLevel,0,100,prefs.backgroundLevel)};
   closeDialog();PiankeSpaces.suspendPicker();stopAudio();audioFailed=false;speechFailed=false;
   prefs.volume=config.volume;if(m.voice)prefs.voice=config.voice;
-  if(['soft','ambient'].includes(m.audio))prefs.music=config.music;
+  if(m.id!=='imagine'&&['soft','ambient'].includes(m.audio))prefs.music=config.music;
   if(['wind','soft','ambient'].includes(m.audio))prefs.backgroundLevel=config.backgroundLevel;savePrefs();
   session={method:m,total:m.fixed?PiankeEyeGuide.totalDuration:duration*60,rounds:duration,difficulty,elapsed:0,paused:false,ready:false,sound:config.sound,volume:config.volume,voice:config.voice,scene:config.scene||selectedScene(),music:config.music||prefs.music,backgroundLevel:config.backgroundLevel??prefs.backgroundLevel,opening:0,openingDone:true,lastCue:-1,lastBeat:-1,results:[],round:1,next:1,mistakes:0,roundStart:0,waiting:false,started:new Date().toISOString(),timing:{clickedAt:performance.now()}};
   if(PiankeSpaces.includes(m.id)) PiankeSpaces.setupSession(session,config);
+  if(m.id==='imagine')PiankeJourneys.begin(session,config.story);
   if(m.id==='eye')session.eyePacer=PiankeEyeGuide.createPacer();
   session.sceneImage=PiankeContent.scenes.find(x=>x.id===session.scene)?.images.find(x=>x.id===config.sceneImage)?.id||selectedSceneImage(session.scene).id;
   updateFocusLayers();const s=session,box=$('#session');
-  box.hidden=false;box.className='session'+(m.id==='breath'?' breath':'')+(m.game?' game-session':'')+(['nature','imagine'].includes(m.id)?' natural':'')+(m.id==='imagine'?' forest-scene':'')+` ${m.id}-session`+(reduceQuery.matches?' reduced-motion':'');box.removeAttribute('style');
+  box.hidden=false;box.className='session'+(m.id==='breath'?' breath':'')+(m.game?' game-session':'')+(['nature','imagine'].includes(m.id)?' natural':'')+` ${m.id}-session`+(reduceQuery.matches?' reduced-motion':'');box.removeAttribute('style');
   box.tabIndex=-1;box.focus({preventScroll:true});
   $('#sessionLabel').textContent=m.name;$('#viewBtn').textContent='切为浮窗';$('#pauseBtn').textContent='暂停';$('#pauseBtn').setAttribute('aria-label','暂停');$('#volume').value=config.volume;$('#muteBtn').setAttribute('aria-label',config.sound?'静音':'开启声音');$('#muteBtn').classList.toggle('muted',!config.sound);
-  $('#switchSceneImage').hidden=$('#sceneMotion').hidden=!PiankeSpaces.includes(m.id);
+  $('#switchSceneImage').hidden=!PiankeSpaces.includes(m.id);
+  $('#sceneMotion').hidden=$('#switchSceneImage').hidden&&m.id!=='imagine';
   $('#sceneFit').hidden=m.id!=='gallery';
   $('#motionCanvas').hidden=m.id!=='breath';motion?.resize();
   lastFrame=performance.now();frameCount=0;frames=[];
@@ -273,20 +293,20 @@ async function start(m,config) {
   s.timing.audioReadyMs=performance.now()-s.timing.clickedAt;
   await waitForPresentation(s);if(session!==s||epoch!==audioEpoch)return;
   s.timing.presentationReadyMs=performance.now()-s.timing.clickedAt;
-  startBed(m.audio);s.ready=true;PiankeSpaces.syncPlayback();
+  startBed(m.audio);s.ready=true;PiankeSpaces.syncPlayback();PiankeJourneys.syncPlayback();
   lastFrame=performance.now();if(s.paused)await audioCtx?.suspend();else cue(0);
   drawMotion();updateAudioStatus();
 }
 function renderExperience() {
   if(!session)return;const s=session,m=s.method;let html='';
   PiankeEyeGuide.destroy();
-  if(m.id==='breath') html='<div class="breath-copy"><p class="phase-eyebrow" id="phaseLabel">鼻吸 · 4 秒</p><h2 id="breathTitle">鼻子轻轻吸气</h2><p>不用刻意深呼吸</p><p class="closed-eyes" id="phaseHint">前两轮跟随人声，之后跟随提示音</p></div>';
+  if(m.id==='breath') html=PiankePractice.breath();
   else if(m.id==='body') html=PiankeBodyGuide.markup()+'<p class="phase-eyebrow" id="bodyRegion">身体扫描 · 可闭眼聆听</p><h2 id="phase">从鼻尖，感受这一刻</h2><p class="subtle" id="guidance">可以闭眼，让身体自然地放着</p>';
   else if(PiankeSpaces.includes(m.id)){PiankeSpaces.openSession(s);return;}
-  else if(m.id==='imagine') html='<h2>想象一处安静的林间</h2><p id="guidance">可以闭眼，给思绪留一点空白</p><span class="scene-credit">Forest Away Path · Seaq68 / CC0</span>';
-  else if(m.id==='focus') html='<div class="focus-anchor" aria-hidden="true"></div><h2 class="focus-title" id="phase">让目光轻轻停留</h2><p id="guidance">正常眨眼，不必一直盯紧</p><span class="focus-guide-caption">觉察 · 返回</span>';
-  else if(m.id==='sound') html=`<div class="minimal-ring" aria-hidden="true">${icon('speaker')}</div><h2>听见声音，走神后再回来</h2><p>可闭眼，无需点击</p>`;
-  else if(m.id==='combo') html='<div class="rest-eye-visual" aria-hidden="true"><svg viewBox="0 0 240 130"><path d="M25 65Q60 12 100 65Q60 110 25 65M140 65Q180 12 215 65Q180 110 140 65"/><circle class="rest-pupil" data-x="63" cx="63" cy="65" r="11"/><circle class="rest-pupil" data-x="178" cx="178" cy="65" r="11"/></svg></div><h2 id="phase">自然地，完整眨几次眼</h2><p id="guidance">不用用力，保持自己的舒服节奏</p>';
+  else if(m.id==='imagine'){PiankeJourneys.mount(s);return;}
+  else if(m.id==='focus') html=PiankePractice.focus();
+  else if(m.id==='sound') html=PiankePractice.sound();
+  else if(m.id==='combo') html=PiankePractice.rest();
   else if(m.id==='eye'){PiankeEyeGuide.mount($('#experience'),{state:s.eyePacer.snapshot(),paused:s.paused,reducedMotion:reduceQuery.matches});return;}
   $('#experience').innerHTML=html;
 
@@ -295,16 +315,18 @@ function cue(t) {
   const s=session;if(!s||!s.ready)return;const m=s.method,e=Math.max(0,t);
   if(m.id==='breath') {
     const period=BREATH.inhale+BREATH.exhale,within=e%period,inhaling=within<BREATH.inhale;
-    const key=Math.floor(e/period)*2+(inhaling?0:1),phase=inhaling?'鼻子轻轻吸气':'嘴巴缓缓呼气';
+    const key=Math.floor(e/period)*2+(inhaling?0:1),phase=inhaling?'吸气':'呼气';
+    PiankePractice.breathTime(s,within,BREATH.inhale,period);
     if(key!==s.lastCue){
       s.lastCue=key;
-      $('#breathTitle').textContent=phase;$('#phaseLabel').textContent=(inhaling?'鼻吸 · 4 秒':'口呼 · 6 秒');
+      $('#breathTitle').textContent=phase;$('#breathWay').textContent=inhaling?'用鼻子，轻轻吸气':'用嘴巴，缓缓呼气';$('#phaseLabel').textContent=(inhaling?'鼻吸 · 4 秒':'口呼 · 6 秒');
       $('#phaseHint').textContent=key<3?'前两轮跟随人声，之后跟随提示音':'高音吸气 · 低音呼气 · 可闭眼聆听';
       $('#session').dataset.breathPhase=inhaling?'inhale':'exhale';
       pulse(inhaling?293.665:220,2.8);
       if(key<4)speak(PiankeContent.breathIntro[key]);
     }
   } else if(m.id==='sound') {
+    PiankePractice.drawSound(s,e,reduceQuery.matches);
     const key=Math.floor(e/5);if(key!==s.lastCue){s.lastCue=key;pulse(349.228,2.5);if(key===0)speak('留意每次出现的柔和声音，走神后轻轻回来。');}
   } else if(m.id==='body') {
     const key=Math.min(PiankeContent.body.length-1,Math.floor(e/s.total*PiankeContent.body.length));
@@ -312,16 +334,15 @@ function cue(t) {
     PiankeBodyGuide.update($('#experience'),{index:key,elapsed:e,paused:s.paused,reducedMotion:reduceQuery.matches,theme:prefs.theme});
   } else if(m.id==='focus') {
     const part=PiankeContent.focusAt(e);
+    PiankePractice.focusTime(s,e,reduceQuery.matches);
     if(part.key!==s.lastCue){s.lastCue=part.key;$('#phase').textContent=part.title;$('#guidance').textContent=part.text;speak(part.text);}
   } else if(m.id==='imagine') {
-    const texts=['可以闭上眼睛。想象一处安静的林间。','柔和的光透过树叶，远处有平静的水。','你可以在这里，什么都不用做。','不必抓住思绪，给它一点经过的空间。','再安静地停留一会儿。'];
-    const key=Math.min(4,Math.floor(e/(s.total/5)));if(key!==s.lastCue){s.lastCue=key;$('#guidance').textContent=texts[key];speak(texts[key]);}
+    PiankeJourneys.tick(s,e);
   } else if(m.id==='combo') {
     const part=PiankeEyeGuide.restStateAt(e);
     if(part.id!==s.lastCue){
       s.lastCue=part.id;$('#phase').textContent=part.title;$('#guidance').textContent=part.instruction;
-      $('.rest-eye-visual')?.classList.toggle('eyes-closed',part.id==='close');
-      $$('.rest-pupil').forEach(el=>{el.setAttribute('cx',+el.dataset.x+part.x*9);el.setAttribute('cy',65+part.y*8);});
+      PiankePractice.direct(part);
       speak(part.id==='center'?'头部放松，看正前方。':part.id.startsWith('center-')?'回到正前方。':part.id==='up'?'目光轻轻向上。':part.id==='down'?'目光轻轻向下。':part.id==='left'?'目光轻轻向左。':part.id==='right'?'目光轻轻向右。':part.voice);
     }
   } else if(m.id==='eye') {
@@ -329,7 +350,7 @@ function cue(t) {
     const state=PiankeEyeGuide.update({state:s.eyePacer.snapshot(),paused:s.paused,reducedMotion:reduceQuery.matches});
     s.eyeDone=state.done;
     const beat=state.step.id+':'+state.beatIndex;
-    if(state.practicing&&s.lastBeat!==beat){s.lastBeat=beat;pulse(state.beat===1?330:261.626,.18);}
+    if(state.practicing&&s.lastBeat!==beat){s.lastBeat=beat;pulse(state.step.id==='temple'&&state.beat===5?392:state.beat===1?330:261.626,.26);}
   } else if(s.lastCue!==0){s.lastCue=0;if(!m.game&&!PiankeSpaces.includes(m.id))pulse(293.665,2);}
 }
 
@@ -337,10 +358,12 @@ function drawMotion() { if(!session||session.method.id!=='breath'||(session.open
 function advance(now=performance.now()) {if(!session)return;const delta=Math.max(0,(now-lastFrame)/1000);lastFrame=now;if(session.ready&&!session.paused&&!session.waiting)session.elapsed+=delta;}
 function updateTimeLabel() {
   if(!session)return;
+  let html;
   if(session.method.id==='eye') {
     const state=session.eyePacer.snapshot(),stage={opening:'开场',explanation:'手法讲解',countdown:'准备开始',practice:'跟随节拍',done:'完成'}[state.phase];
-    $('#timeLabel').innerHTML=`${state.step.kind==='section'?`第 ${state.step.number} / 6 节`:'完整六节'}<span>${stage}</span>`;
-  }else $('#timeLabel').innerHTML=session.method.game?`第 ${session.round} 局<span>共 ${session.rounds} 局</span>`:`${formatTime(session.total+session.opening-session.elapsed)}<span>剩余</span>`;
+    html=`${state.step.kind==='section'?`第 ${state.step.number} / 6 节`:'完整六节'}<span>${stage}</span>`;
+  }else html=session.method.game?`第 ${session.round} 局<span>共 ${session.rounds} 局</span>`:`${formatTime(session.total+session.opening-session.elapsed)}<span>剩余</span>`;
+  if(session.timeMarkup!==html){session.timeMarkup=html;$('#timeLabel').innerHTML=html;}
 }
 function frame(now) { const delta=now-lastFrame;if(session){advance(now);if(session.ready&&!session.paused){if(!session.waiting)cue(session.elapsed);if(!reduceQuery.matches||frameCount%30===0)drawMotion();}frameCount++;if(frames.length<180&&delta>0)frames.push(delta);updateTimeLabel();if(session.ready&&!session.method.game&&(session.method.id==='eye'?session.eyeDone:session.elapsed>=session.total+session.opening))finish(true);}else lastFrame=now;requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
@@ -370,7 +393,7 @@ function setupRound() {
     });
     cells=s.shapes.map((v,i)=>`<button data-cell="${i}" aria-label="${shapeName(v)}"><span class="shape ${v}" aria-hidden="true"></span></button>`);
   }
-  $('#experience').innerHTML=`<p class="round-label">第 ${s.round} 局 · 共 ${s.rounds} 局</p><h2 class="game-title">${s.method.id==='schulte'?'请依次点击':'颜色与形状，都要相同'}</h2>${s.method.id==='schulte'?'<div class="next-number">下一个：<strong id="nextNumber">1</strong></div>':`<div class="target">目标 <span class="shape ${s.target}"></span><span class="small">${shapeName(s.target)}</span></div>`}<div class="board ${s.method.id==='search'?'search-board':''}" style="--grid-size:${n};grid-template-columns:repeat(${n},minmax(0,1fr))">${cells.join('')}</div><div class="gamehint" role="status"></div>`;
+  $('#experience').innerHTML=`<div class="game-task"><p class="round-label">第 ${s.round} 局　/　共 ${s.rounds} 局</p>${s.method.id==='schulte'?'<h2 class="next-number">下一个 <strong id="nextNumber" aria-live="polite">1</strong></h2>':`<h2 class="target">找到 <span class="shape ${s.target}" aria-hidden="true"></span><span>${shapeName(s.target)}</span></h2>`}</div><div class="board ${s.method.id==='search'?'search-board':''}" style="--grid-size:${n};grid-template-columns:repeat(${n},minmax(0,1fr))">${cells.join('')}</div><div class="gamehint" role="status"></div>`;
   $$('.board button').forEach(b=>b.onclick=e=>{
     e.stopPropagation();if(session!==s||s.paused||s.waiting||!s.ready)return;
     advance();if(b.classList.contains('done'))return;
@@ -388,7 +411,7 @@ function setupRound() {
 function roundDone() {const s=session;s.results.push({round:s.round,seconds:Math.round((s.elapsed-s.roundStart)*100)/100,mistakes:s.mistakes});s.waiting=true;if(s.round>=s.rounds){finish(true);return;}$('#experience').innerHTML=`<div class="minimal-ring">✓</div><h2>这一局完成了</h2><p>按自己的节奏，继续下一局。</p><button id="nextRound" class="primary">开始第 ${s.round+1} 局</button>`;$('#nextRound').onclick=e=>{e.stopPropagation();s.round++;setupRound();};}
 function updateAudioStatus() {
   if(!session)return;const s=session;
-  const bed=s.method.id==='gallery'?PiankeSpaces.audioLabel(s):s.method.id==='nature'?`${PiankeContent.scenes.find(x=>x.id===s.scene)?.name||'自然'} · 实录声景`:s.method.audio==='none'?'安静练习':s.method.audio==='beat'?'轻柔节拍':['soft','ambient'].includes(s.method.audio)?(PiankeContent.music.find(x=>x.id===s.music)?.name||'安静'):'柔和音色';
+  const bed=['imagine','gallery'].includes(s.method.id)?PiankeSpaces.audioLabel(s):s.method.id==='nature'?`${PiankeContent.scenes.find(x=>x.id===s.scene)?.name||'自然'} · 实录声景`:s.method.audio==='none'?'安静练习':s.method.audio==='beat'?'轻柔节拍':['soft','ambient'].includes(s.method.audio)?(PiankeContent.music.find(x=>x.id===s.music)?.name||'安静'):'柔和音色';
   $('#audioStatus').textContent=s.paused?'已暂停 · 声音与画面一起停留':!s.sound?'已静音':audioFailed?'声音未能启动，仍可跟随画面':speechFailed?'人声未能播放，仍可跟随文字':!s.ready?'声音准备中':bed+(s.voice&&voiceAvailable?' · Marin 轻柔引导':'');
 }
 async function togglePause(forcePause=false) {
@@ -397,7 +420,7 @@ async function togglePause(forcePause=false) {
   if(forcePause===true||!s.paused){
     // A host hide must cancel an in-flight resume even while paused is still true.
     s.pauseIntent=true;s.resumeToken=(s.resumeToken||0)+1;s.resuming=false;
-    s.paused=true;PiankeSpaces.syncPlayback();$('#session').classList.add('paused');
+    s.paused=true;PiankeSpaces.syncPlayback();PiankeJourneys.syncPlayback();$('#session').classList.add('paused');
     $('#pauseBtn').textContent='继续';$('#pauseBtn').setAttribute('aria-label','继续');$('#pauseBtn').title='继续';
     if(s.method.id==='eye'){s.eyePacer.setPaused(true,s.elapsed);flushEyeEffects(s);PiankeEyeGuide.update({state:s.eyePacer.snapshot(),paused:true,reducedMotion:reduceQuery.matches});}
     narration?.pause();ambience?.setDucking(false);ambience?.pause();
@@ -422,7 +445,7 @@ async function togglePause(forcePause=false) {
     }
     // Sound/volume may change while the audio graph is being recreated.
     audioEnabled=s.sound;audioVolume=s.volume;adjustGain(s.sound?s.volume/100*.9:0);
-    s.resuming=false;s.paused=false;PiankeSpaces.syncPlayback();lastFrame=performance.now();
+    s.resuming=false;s.paused=false;PiankeSpaces.syncPlayback();PiankeJourneys.syncPlayback();lastFrame=performance.now();
     if(!ambience&&s.sound)startBed(s.method.audio);else ambience?.resume();
     $('#session').classList.remove('paused');$('#pauseBtn').textContent='暂停';$('#pauseBtn').setAttribute('aria-label','暂停');$('#pauseBtn').title='暂停';
     if(s.method.id==='eye')s.eyePacer.setPaused(false,s.elapsed);
@@ -435,12 +458,12 @@ async function togglePause(forcePause=false) {
 function resultRows(rows) {return rows?.length?rows.map(r=>`<div class="record">第 ${r.round} 局 <span>${r.seconds.toFixed(2)} 秒 · 误点 ${r.mistakes} 次</span></div>`).join(''):'<p>还没有完成的局数。</p>';}
 function finish(completed) {
   if(!session)return;
-  PiankeSpaces.endSession();
+  PiankeSpaces.endSession();PiankeJourneys.endSession();
   advance();const s=session;if(s.eyePacer){s.eyePacer.dispose();flushEyeEffects(s);}PiankeEyeGuide.destroy();if(completed&&!s.method.game&&s.method.id!=='eye')s.elapsed=Math.min(s.elapsed,s.total+s.opening);session=null;clearTimeout(controlsTimer);stopAudio();$('#session').hidden=true;$('#session').classList.remove('controls-visible','paused');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   const record={name:s.method.name,date:new Date().toLocaleString('zh-CN'),completed,seconds:Math.round(s.elapsed),rounds:s.results,demo:!!s.method.demo};
   if(prefs.save===true&&!s.method.demo){history.unshift(record);history=history.slice(0,100);try{localStorage.setItem('pianke.records',JSON.stringify(history));}catch{toast('本次记录保存失败，结果仍可查看。');}}
   dialog(`<span class="badge">${s.method.demo?'界面演示结束':completed?'这段片刻，完成了':'已提前结束'}</span><h2 id="dialogTitle">${completed?'慢慢回到你的节奏。':'到这里，也可以。'}</h2><p>${s.method.demo?'整套眼保健操待核验，此样机不计练习记录。':completed?'准备好了，就继续手边的阅读。':'未完成的部分没有记为完成。'}</p>${s.method.game?resultRows(s.results)+(completed?'':'<p class="small">未完成局不计入各局结果。</p>'):`<p class="elapsed-result">本次停留 ${formatTime(s.elapsed)}${s.opening?'（含可选开场）':''}</p>`}<p class="small">${prefs.save===true&&!s.method.demo?'已保存在当前浏览器。':'只显示本次结果，关闭后不保留练习明细。'}</p><button id="backWork" class="primary wide">收起，回到工作</button><button id="backHome" class="wide">返回方法</button>`);
-  $('#backHome').onclick=closeDialog;$('#backWork').onclick=()=>{closeDialog();collapse();};
+  $('#backHome').onclick=()=>{closeDialog();if(!$('#guidePage').hidden)renderCards();};$('#backWork').onclick=()=>{closeDialog();collapse();};
   if(s.sound){const epoch=audioEpoch;initAudio(true,s.volume,epoch).then(ok=>{
     if(!ok||epoch!==audioEpoch||session)return;
     pulse(392,2.5);
@@ -456,8 +479,8 @@ function finish(completed) {
 function hideControls() {clearTimeout(controlsTimer);if(session?.paused||controlsAdjusting)return;$('#session').classList.remove('controls-visible');}
 function showControls() {if(!session)return;clearTimeout(controlsTimer);$('#session').classList.add('controls-visible');controlsTimer=setTimeout(()=>{if(session?.paused||controlsAdjusting||(keyboardMode&&document.activeElement?.closest('.session-chrome'))){showControls();return;}hideControls();},5000);}
 function toggleControls() {if($('#session').classList.contains('controls-visible'))hideControls();else showControls();}
-function collapse() {PiankeSpaces.suspendPicker();$('.app').hidden=true;$('#wake').hidden=false;$('#menuToggle').setAttribute('aria-expanded','false');}
-function wake() {$('.app').hidden=false;PiankeSpaces.resumePicker();$('#wake').hidden=true;$('#menuToggle').setAttribute('aria-expanded','true');}
+function collapse() {PiankeJourneys.suspend();PiankeSpaces.suspendPicker();$('.app').hidden=true;$('#wake').hidden=false;$('#menuToggle').setAttribute('aria-expanded','false');}
+function wake() {$('.app').hidden=false;PiankeSpaces.resumePicker();PiankeJourneys.resume();$('#wake').hidden=true;$('#menuToggle').setAttribute('aria-expanded','true');}
 function setFloating(value) {
   if(!session)return;const box=$('#session');if(value&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});box.classList.toggle('floating',value);box.removeAttribute('style');$('#viewBtn').textContent=value?'沉浸展开':'切为浮窗';if(value){const left=Math.max(10,(innerWidth-Math.min(420,innerWidth-20))/2);box.style.left=left+'px';box.style.top=Math.max(35,Math.min(100,innerHeight-box.offsetHeight-10))+'px';}motion?.resize();drawMotion();showControls();
 }
@@ -476,14 +499,14 @@ function records() {dialog(`<h2 id="dialogTitle">留下的片刻</h2><p class="s
 function showReminder(style,preview) {const n=$('#notice');clearTimeout(toast.timer);n.className='notice'+(style==='full'?' full':'');n.hidden=false;n.innerHTML=`<span class="badge">${preview?'提醒样式预览':'页面计时提醒'}</span><h2>要不要，停留片刻？</h2><p>如果正读到投入处，也可以稍后再来。</p><div><button id="takeBreak" class="primary">打开片刻</button><button id="snooze">5 分钟后</button><button id="ignore">忽略</button></div>`;$('#takeBreak').onclick=()=>{n.hidden=true;closeDialog();wake();};$('#ignore').onclick=()=>n.hidden=true;$('#snooze').onclick=()=>{n.hidden=true;if(!reminder)reminder={interval:300,style,mode:'fixed',once:true};reminder.due=performance.now()+300000;};}
 setInterval(()=>{if(!reminder||performance.now()<reminder.due)return;if(session){reminder.due=performance.now()+300000;return;}const r=reminder;showReminder(r.style,false);if(r.once)reminder=null;else r.due=performance.now()+r.interval*1000;},500);
 function about() {
-  dialog(`<span class="badge">片刻 · 0.4.0</span><h2 id="dialogTitle">留一点空白。</h2><p>在名画里听风与水，在熟悉的自然声景中看潮汐、雨丝和火光。</p><h3>练习方式</h3><p>4 秒吸气、6 秒呼气；简洁设置与首屏开始；身体扫描从五官向下；视觉聚焦增加间隔提醒；舒尔特 5 / 10 局、视觉搜索 10 / 20 / 30 局；完整六节眼保健操动画与轻缓方向性眼动。</p><h3>声音与自然画面</h3><p>已接入 A01–A07 七种实录声景，包括小溪、海岸与火声；Fluidscape、Meditation Impromptu 01、Peace of Mind、Tranquility 四首背景配乐，也可选择安静。人声出现时背景自动降低，暂停和收起时同步停声。Marin 轻柔人声已接入所有固定引导，为 AI 生成录音，保持原声原速，可关闭。自然声景的十四处风景和名画空间的四幅作品均可选择动态或静画。点击画面唤出控制，左右方向键可切换。名画可看完整构图，也可铺满屏幕。</p><p class="small">练习时长是产品预设，不承诺注意力、阅读或视力改善。按摩示意按公开教学资料原创绘制，尚未经过专业人员逐图审校。</p><p><a href="assets/ASSETS.md" target="_blank">素材来源</a> · <a href="assets/gallery/SOURCES.md" target="_blank">馆藏与授权</a> · <a href="assets/audio/LICENSES.md" target="_blank">声音来源与许可</a> · <a href="assets/eye-guide-sources.md" target="_blank">眼部动作来源</a></p>`);
+  dialog(`<span class="badge">片刻 · 0.5.3</span><h2 id="dialogTitle">留一点空白。</h2><p>在云海、花房、星空或林间坐上几分钟，也可以听一幅画里的风声。</p><h3>练习方式</h3><p>4 秒吸气、6 秒呼气；简洁设置与首屏开始；身体扫描从五官向下；视觉聚焦增加间隔提醒；舒尔特 5 / 10 局、视觉搜索 10 / 20 / 30 局；完整六节眼保健操动画与轻缓方向性眼动。</p><h3>声音与自然画面</h3><p>已接入 A01–A07 七种实录声景，包括小溪、海岸与火声；Fluidscape、Meditation Impromptu 01、Peace of Mind、Tranquility 四首背景配乐，也可选择安静。人声出现时背景自动降低，暂停和收起时同步停声。人声使用本地 Marin 固定录音，AI 生成，保持原速播放，可关闭。${PiankeJourneys.mixed?'三个新故事暂以字幕开场，后段有共用录音。':'四个故事均有独立开场录音。'}自然声景、名画和引导想象可选动态或静画。点击画面唤出控制。左右方向键可切换自然场景或画作。名画可看完整构图，也可铺满屏幕。</p><p class="small">练习时长是产品预设，不承诺注意力、阅读或视力改善。按摩示意参考公开教学资料制作，人物为 AI 辅助生成，尚未经过专业人员逐图审校。</p><p><a href="assets/ASSETS.md" target="_blank">素材来源</a> · <a href="assets/gallery/SOURCES.md" target="_blank">馆藏与授权</a> · <a href="assets/audio/LICENSES.md" target="_blank">声音来源与许可</a> · <a href="assets/eye-guide-sources.md" target="_blank">眼部动作来源</a></p>`);
 }
 
 $$('[data-category]').forEach(b=>b.onclick=()=>{category=b.dataset.category;renderCards();});$('.brand').onclick=e=>{e.preventDefault();category='relax';renderCards();};$('#recordsBtn').onclick=records;$('#settingsBtn').onclick=settings;$('#aboutBtn').onclick=about;$('#miniBtn').onclick=collapse;$('#wake').onclick=wake;$('#menuToggle').onclick=()=>$('.app').hidden?wake():collapse();
 $('#pauseBtn').onclick=e=>{e.stopPropagation();togglePause();};$('#endBtn').onclick=$('#endControlBtn').onclick=e=>{e.stopPropagation();finish(false);};$('#viewBtn').onclick=e=>{e.stopPropagation();setFloating(!$('#session').classList.contains('floating'));};$('#fullscreenBtn').onclick=e=>{e.stopPropagation();toggleNativeFullscreen();};
 $('#switchSceneImage').onclick=()=>PiankeSpaces.step(1);
 $('#sceneFit').onclick=()=>PiankeSpaces.toggleFit();
-$('#sceneMotion').onclick=()=>PiankeSpaces.toggleMotion();
+$('#sceneMotion').onclick=()=>session?.method.id==='imagine'?PiankeJourneys.toggleMotion():PiankeSpaces.toggleMotion();
 $('#muteBtn').onclick=async e=>{
   e.stopPropagation();if(!session)return;const current=session;
   current.sound=!current.sound;audioEnabled=current.sound;
@@ -513,7 +536,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 document.addEventListener('pointerdown',()=>keyboardMode=false);
 document.addEventListener('keydown',e=>{
   if(['ArrowLeft','ArrowRight'].includes(e.key)&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.target.closest('input,select,textarea')){
-    if(PiankeSpaces.step(e.key==='ArrowRight'?1:-1)){e.preventDefault();return;}
+    if(PiankeJourneys.step(e.key==='ArrowRight'?1:-1)||PiankeSpaces.step(e.key==='ArrowRight'?1:-1)){e.preventDefault();return;}
   }
   if(e.key==='Tab'){keyboardMode=true;if(session)showControls();const root=!$('#overlay').hidden?$('#dialog'):session?$('#session'):null;if(root){const focus=[...root.querySelectorAll('button:not(:disabled),input,select,summary,a')].filter(el=>el.getClientRects().length&&!el.closest('details:not([open]) :not(summary)'));const first=focus[0],last=focus.at(-1);if(e.shiftKey&&(document.activeElement===first||!focus.includes(document.activeElement))){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(document.activeElement===last||!root.contains(document.activeElement))){e.preventDefault();first?.focus();}}}
   if(e.key.toLowerCase()==='k'&&e.metaKey&&e.shiftKey){e.preventDefault();wake();if(session)showControls();}
@@ -529,7 +552,7 @@ function handlePageHide() {
   if(current&&!preserve){
     // Startup has not finished, and its old audio epoch is now invalid. Cancel
     // this unstarted session instead of restoring a permanently !ready screen.
-    PiankeEyeGuide.destroy();PiankeSpaces.endSession();session=null;clearTimeout(controlsTimer);
+    PiankeEyeGuide.destroy();PiankeSpaces.endSession();PiankeJourneys.endSession();session=null;clearTimeout(controlsTimer);
     $('#session').hidden=true;$('#session').classList.remove('controls-visible','paused');updateFocusLayers();
   }
   motion?.destroy();
@@ -538,4 +561,4 @@ window.addEventListener('pagehide',handlePageHide);
 reduceQuery.addEventListener('change',()=>{if(session){$('#session').classList.toggle('reduced-motion',reduceQuery.matches);drawMotion();}});
 applyAppearance();renderCards();$('#menuToggle').setAttribute('aria-expanded','true');
 
-window.piankeDiagnostics=()=>({version:"0.4.0",build:14,theme:prefs.theme,method:session?.method.id||null,ready:session?.ready??false,paused:session?.paused??false,elapsed:session?.elapsed??null,phase:$("#session").dataset.breathPhase||null,timing:session?.timing?{...session.timing}:null,frameIntervals:frames.slice(),space:PiankeSpaces.diagnostics(),audioState:audioCtx?.state||"not-created",activeAudioNodes:nodes.length,recordedAudio:ambience?.diagnostics()||null,narration:narration?.diagnostics()||null});
+window.piankeDiagnostics=()=>({version:"0.5.3",build:18,journeys:PiankeJourneys.diagnostics(),theme:prefs.theme,method:session?.method.id||null,ready:session?.ready??false,paused:session?.paused??false,elapsed:session?.elapsed??null,phase:$("#session").dataset.breathPhase||null,timing:session?.timing?{...session.timing}:null,frameIntervals:frames.slice(),space:PiankeSpaces.diagnostics(),audioState:audioCtx?.state||"not-created",activeAudioNodes:nodes.length,recordedAudio:ambience?.diagnostics()||null,narration:narration?.diagnostics()||null});

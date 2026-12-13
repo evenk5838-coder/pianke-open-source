@@ -18,6 +18,7 @@
 @property(nonatomic,copy) NSString *mode;
 @property(nonatomic,copy) NSString *theme;
 @property(nonatomic,copy) NSString *diagnosticPath;
+@property(nonatomic) BOOL startupCheckOnly;
 @property(nonatomic) BOOL shortcutRegistered;
 @property(nonatomic) EventHotKeyRef hotKey;
 @property(nonatomic) EventHandlerRef hotKeyHandler;
@@ -56,6 +57,18 @@ static NSImage *piankeStatusImage(void) {
 @implementation PiankeDelegate
 - (void)log:(NSString *)name details:(id)details {
     if(!self.diagnosticPath.length)return;
+    if(self.startupCheckOnly){
+        if([name isEqual:@"launch"]) {
+            details=@{@"shortcutRegistered":@(self.shortcutRegistered),
+                      @"version":[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"",
+                      @"build":[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]?:@""};
+        }else if([name isEqual:@"status-placement"]) {
+            details=[details dictionaryWithValuesForKeys:@[@"itemVisible",@"buttonWindowVisible",@"hasImage",@"insideRightSafeArea"]];
+        }else if([name isEqual:@"web-ready"]){
+            NSDictionary *payload=details[@"details"];
+            details=[payload dictionaryWithValuesForKeys:@[@"recordedVoiceClips",@"cards",@"methods",@"renderer"]];
+        }else if(![name isEqual:@"render-check"])return;
+    }
     NSDictionary *entry=@{@"event":name,@"details":details?:@{},@"time":@([[NSDate date] timeIntervalSince1970])};
     NSData *json=[NSJSONSerialization dataWithJSONObject:entry options:0 error:nil];
     if(!json)return;
@@ -119,6 +132,11 @@ static NSImage *piankeStatusImage(void) {
     NSArray *args=NSProcessInfo.processInfo.arguments;
     NSUInteger pos=[args indexOfObject:@"-diagnostics"];
     if(pos!=NSNotFound && pos+1<args.count)self.diagnosticPath=args[pos+1];
+    NSUInteger startup=[args indexOfObject:@"-startup-check"];
+    if(startup!=NSNotFound && startup+1<args.count){
+        self.startupCheckOnly=YES;self.diagnosticPath=args[startup+1];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,12*NSEC_PER_SEC),dispatch_get_main_queue(),^{self.diagnosticPath=nil;});
+    }
     self.mode=@"home";
     self.theme=@"minimal";
     [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];

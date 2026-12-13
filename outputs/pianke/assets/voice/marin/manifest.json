@@ -389,6 +389,54 @@
       "file": "E01.wav",
       "duration": 5.4,
       "sha256": "120a2618a9c719c82757717ba59078c264ecb325f2c868a6d87723acd538657b"
+    },
+    {
+      "id": "I06",
+      "group": "imagine",
+      "text": "可以闭上眼睛。想象你坐在窗边，列车正穿过云海。",
+      "file": "I06.wav",
+      "duration": 6.1,
+      "sha256": "d51fdd38bd1068e100987cc0d594d2fe4e467ff6cb7fa1503dd5b4685b8735c2"
+    },
+    {
+      "id": "I07",
+      "group": "imagine",
+      "text": "窗外的云慢慢往后退，晨光落在你的手背上。",
+      "file": "I07.wav",
+      "duration": 4.55,
+      "sha256": "e83499c51243dbef649a3b3ad2ca3300600403ec825ae13098aad1991610f1f8"
+    },
+    {
+      "id": "I08",
+      "group": "imagine",
+      "text": "想象你走进一间花房。雨点轻轻落在玻璃上。",
+      "file": "I08.wav",
+      "duration": 4.8,
+      "sha256": "47b31e38bfbcd2658358ee90779c7b06e41572e0fcd6f3832894c2be51e191a5"
+    },
+    {
+      "id": "I09",
+      "group": "imagine",
+      "text": "听着雨声，让柔软的椅背托住你。",
+      "file": "I09.wav",
+      "duration": 4.35,
+      "sha256": "a9be7cce302dec5cb5d1513d7f6fdf79134bc127845a4e793e9bba77d8073fd3"
+    },
+    {
+      "id": "I10",
+      "group": "imagine",
+      "text": "想象你坐在一艘小船里。湖面上，映着星光。",
+      "file": "I10.wav",
+      "duration": 5.2,
+      "sha256": "e88bc2cf24cd25d2dda0fb2e7435b38bc8ceda11f4639ce35fe24aee47b07946"
+    },
+    {
+      "id": "I11",
+      "group": "imagine",
+      "text": "抬头看，一头鲸正缓缓游过星空。",
+      "file": "I11.wav",
+      "duration": 4.05,
+      "sha256": "7159c33b3dc89ec9db85cd392625b67bf991f32dca02ca3f6a5f228e6bb214d1"
     }
   ],
   "last_updated": "2026-11-15"

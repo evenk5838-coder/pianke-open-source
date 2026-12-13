@@ -239,5 +239,35 @@ window.PIANKE_VOICE_RECORDINGS = Object.freeze({
     "id": "I01",
     "src": "assets/voice/marin/I01.wav",
     "duration": 4.4
+  },
+  "可以闭上眼睛。想象你坐在窗边，列车正穿过云海。": {
+    "id": "I06",
+    "src": "assets/voice/marin/I06.wav",
+    "duration": 6.1
+  },
+  "窗外的云慢慢往后退，晨光落在你的手背上。": {
+    "id": "I07",
+    "src": "assets/voice/marin/I07.wav",
+    "duration": 4.55
+  },
+  "想象你走进一间花房。雨点轻轻落在玻璃上。": {
+    "id": "I08",
+    "src": "assets/voice/marin/I08.wav",
+    "duration": 4.8
+  },
+  "听着雨声，让柔软的椅背托住你。": {
+    "id": "I09",
+    "src": "assets/voice/marin/I09.wav",
+    "duration": 4.35
+  },
+  "想象你坐在一艘小船里。湖面上，映着星光。": {
+    "id": "I10",
+    "src": "assets/voice/marin/I10.wav",
+    "duration": 5.2
+  },
+  "抬头看，一头鲸正缓缓游过星空。": {
+    "id": "I11",
+    "src": "assets/voice/marin/I11.wav",
+    "duration": 4.05
   }
 });

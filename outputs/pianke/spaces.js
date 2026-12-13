@@ -74,9 +74,10 @@ window.PiankeSpaces = (() => {
         view.failed=true;view.moving=false;release(view);
         if(view===room){session.moving=false;roomButtons();}
         else if(view===panel)panel.markMotion();
+        else view.onMotionError?.();
         toast('动态画面暂时不可用，已显示原图');
       };
-      v.src='assets/loops/'+view.pic.id+'.mp4';
+      v.src=view.pic.film||'assets/loops/'+view.pic.id+'.mp4';
       view.stage.appendChild(v);
     }
     if(v.paused)v.play().catch(err=>{if(err.name!=='AbortError'&&view.video===v)v.onerror?.();});
@@ -85,7 +86,9 @@ window.PiankeSpaces = (() => {
     release(view);
     view.failed=false;view.pic=pic;
     const img=document.createElement('img');
-    img.alt=pic.name;img.src=pic.src;img.draggable=false;
+    img.alt=pic.name||pic.title||'';img.draggable=false;
+    img.onerror=()=>{if(img.isConnected&&view.pic===pic&&!view.video?.classList.contains('is-ready'))toast('原图没有载入，仍可跟随声音或字幕');};
+    img.src=pic.src;
     if(immersive){img.id='natureImage';img.className='nature-image';}
     view.stage.replaceChildren(img);
     view.stage.style.setProperty('--art','url("'+pic.src+'")');
@@ -303,5 +306,5 @@ window.PiankeSpaces = (() => {
     if(room){room.moving=session.moving=false;release(room);roomButtons();}
   });
   return Object.freeze({includes,picker,suspendPicker,resumePicker,disposePicker,setupSession,
-    openSession,endSession,mix,audioLabel,syncPlayback,step,toggleMotion,toggleFit,diagnostics});
+    openSession,endSession,display,release,playback,mix,audioLabel,syncPlayback,step,toggleMotion,toggleFit,diagnostics});
 })();

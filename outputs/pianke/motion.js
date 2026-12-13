@@ -74,30 +74,58 @@
     '  dusk = mix(dusk, hsl(uHue, 0.20, 0.248), pearl * 0.30);',
     '  return mix(c, dusk, uDark);',
     '}',
-    'vec3 ripples(vec2 p, vec3 c, float t) {',
-    '  float r = length(p);',
-    '  float refraction = 0.0;',
-    '  float light = 0.0;',
-    '  float shade = 0.0;',
-    '  vec4 breath = breathing(t);',
-    '  for (int i = 0; i < 3; i++) {',
-    '    float echo = float(i);',
-    '    float radius = 0.080 + (0.290 - echo * 0.086) * breath.x + 0.205 * breath.y;',
-    '    float width = 0.023 + breath.x * 0.016 + breath.y * 0.018;',
-    '    float life = breath.z * pow(0.55, echo);',
-    '    float bend = (noise(p * 3.4 + vec2(breath.w * 0.09, 2.1)) - 0.5) * 0.004;',
-    '    float d = r - radius + bend;',
-    '    light += bell(d + width * 0.23, width * 0.72) * life;',
-    '    shade += bell(d - width * 0.72, width * 0.91) * life;',
-    '    refraction += (d / width) * bell(d, width * 1.55) * life;',
-    '  }',
-    '  vec2 normal = p / max(r, 0.001);',
-    '  c = background(p + normal * refraction * 0.021);',
-    '  c -= hsl(uHue, 0.25, 0.66) * shade * 0.060;',
-    '  c = mix(c, vec3(1.0), clamp(light * mix(0.76, 0.14, uDark), 0.0, 0.86));',
-    '  c += vec3(0.005, 0.007, 0.009) * light;',
-    '  return c;',
-    '}',
+    "// Two broad radial crests. The geometric normal changes the refracted sky,",
+    "// the caustic pattern underneath it and the reflected strip of sunlight.",
+    "float pool(vec2 p, float t) {",
+    "  vec2 q=p*6.4;",
+    "  q+=0.57*vec2(sin(q.y*1.28+t*.29+q.x*.67),cos(q.x*1.23-t*.25));",
+    "  q+=0.28*vec2(cos(q.x*1.84-q.y*.54-t*.44),sin(q.y*2.3+q.x*1.7+t*.41));",
+    "  float a=sin(q.x*2.83+t*.43+sin(q.y*2.05));",
+    "  float b=sin(q.y*3.12-t*.58+cos(q.x*1.7));",
+    "  float f=a*.58+b*.42+noise(q*2.9+vec2(t*.15,0.0))-.49;",
+    "  return bell(f,.139)*(.38+.62*abs(b))+bell(f,.43)*.41;",
+    "}",
+    "vec3 ripples(vec2 p, vec3 c, float t) {",
+    "  float r=length(p);",
+    "  vec4 breath=breathing(t);",
+    "  vec2 radial=p/max(.001,r);",
+    "  float m=breath.w;",
+    "  vec2 swell=vec2(noise(p*7.1+vec2(m*.34,1.7)),noise(p*8.2-vec2(.7,m*.34)))-.5;",
+    "  float uneven= .019*swell.y+.0065*(noise(p*23.0+swell*1.6+m*.4)-.5);",
+    "  float slope=0.0;",
+    "  float edge=0.0;",
+    "  float trough=0.0;",
+    "  // Two simultaneous fronts with a short, opacity-only hand-off as a front leaves the screen.",
+    "  for(int i=0;i<3;i++){",
+    "    float x=fract(m*2.0)*.5+.50*float(i);",
+    "    float radius=.145+x*.432;",
+    "    float life=smoothstep(.0,.32,x)*(1.0-smoothstep(.91,1.46,x));",
+    "    float d=r-radius+uneven;",
+    "    float width=.021+x*.009;",
+    "    float sharp=bell(d,width*.24);",
+    "    slope+=life*(d/width)*bell(d,width)*1.08;",
+    "    edge+=life*(.64*sharp+.45*bell(d+.002,width*.63));",
+    "    trough+=life*bell(d-.025,width*1.37);",
+    "  }",
+    "  vec3 normal=normalize(vec3(-radial*slope+swell*.125,1.0));",
+    "  vec3 ray=refract(vec3(0.,0.,-1.),normal,.751);",
+    "  vec2 surface=p+ray.xy*.214;",
+    "  float island=1.-smoothstep(.12,.38,r);",
+    "  float shine=smoothstep(.025,.90,-surface.x+surface.y+.17);",
+    "  vec3 water=mix(hsl(uHue-.007,.62,.82),hsl(uHue-.033,.76,.893),.54*island+.35*shine);",
+    "  water=mix(water,hsl(uHue,.55,.23)+vec3(.02,.042,.056)*island,uDark);",
+    "  water+=swell.x*.03+swell.y*.026;",
+    "  float caustic=pool(surface+swell*.029,t);",
+    "  float scale=mix(1.0,.52,uDark);",
+    "  water+=vec3(1.,.98,.93)*(caustic*.051+.028*shine)*scale*(1.-island*.94);",
+    "  float glint=pow(max(.0,dot(normal,normalize(vec3(-.23,.28,1.)))),54.);",
+    "  float ribbons=.26+noise(p*17.2+swell*2.-m*.43)*.98;",
+    "  water-=trough*vec3(.064,.044,.023)*scale;",
+    "  water+=vec3(1.0,.985,.965)*edge*ribbons*(.18+.084*glint)*scale;",
+    "  water+=vec3(.078,.038,.012)*shine*(.76+caustic*.4)*scale;",
+    "  water+=vec3(.078,.08,.071)*glint*(1.-island)*scale;",
+    "  return mix(c,water,.95);",
+    "}",
     'vec3 smoke(vec2 p, vec3 c, float t) {',
     '  // A single open torus, viewed straight down. Cartesian domain warping',
     '  // avoids evenly repeated petals or a radial flower silhouette.',
@@ -351,7 +379,7 @@
     var cssWidth = Math.max(1, Math.round(rect && rect.width || this.canvas.clientWidth || window.innerWidth || 800));
     var cssHeight = Math.max(1, Math.round(rect && rect.height || this.canvas.clientHeight || window.innerHeight || 600));
     // Cap both texture dimensions and pixel count; no retina-sized video buffer.
-    var scale = Math.min(finite(window.devicePixelRatio, 1), 1.25, 1600 / cssWidth, 1000 / cssHeight, Math.sqrt(1280000 / (cssWidth * cssHeight)));
+    var scale = Math.min(finite(window.devicePixelRatio, 1), 1.5, 2048 / cssWidth, 1280 / cssHeight, Math.sqrt(2110000 / (cssWidth * cssHeight)));
     var width = Math.max(1, Math.round(cssWidth * scale));
     var height = Math.max(1, Math.round(cssHeight * scale));
     this.renderScale = scale;
@@ -444,9 +472,10 @@
 
     if (style === 'ripple') {
       for (var i = 0; i < 3; i++) {
-        var radius = unit * (0.080 + (0.290 - i * 0.086) * breath.expansion + 0.205 * breath.release);
-        var band = unit * (0.023 + breath.expansion * 0.016 + breath.release * 0.018);
-        var life = breath.presence * Math.pow(0.55, i) * (dark ? 0.25 : 1);
+        var front=(breath.phaseClock*2%1+i)*.5;
+        var radius = unit * (.145 + front*.432);
+        var band = unit * (.018+.009*front);
+        var life = smooth(0,.32,front)*(1-smooth(.91,1.46,front))*(dark ? .32 : 1);
         var radial = ctx.createRadialGradient(cx, cy, Math.max(0, radius - band * 2), cx, cy, radius + band * 2);
         radial.addColorStop(0, 'rgba(255,255,255,0)');
         radial.addColorStop(0.27, 'rgba(255,255,255,0)');

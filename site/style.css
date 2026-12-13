@@ -56,3 +56,12 @@ h1 span{color:#587b92}
  .scene-window-caption small{letter-spacing:0}
  .scene-window video{aspect-ratio:1.4}
 }
+@media(max-width:920px){
+ .demo-tabs{display:grid;width:100%;grid-template-columns:repeat(7,minmax(0,1fr))}
+ .demo-tabs button{padding:12px 0;font-size:12px}
+}
+@media(max-width:560px){
+ .demo-tabs{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+ .demo-tabs button{grid-column:span 2}
+ .demo-tabs button:nth-child(5){grid-column:2/span 2}
+}
