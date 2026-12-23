@@ -17,8 +17,7 @@
     'uniform float uTime;',
     'uniform float uHue;',
     'uniform float uStyle;',
-    'uniform float uInhale;',
-    'uniform float uExhale;',
+    'uniform vec4 uBreath;',
     'uniform float uDark;',
     'const float PI = 3.14159265359;',
     'float hash21(vec2 p) {',
@@ -49,17 +48,6 @@
     '  return l + s * (v - 0.5) * (1.0 - abs(2.0 * l - 1.0));',
     '}',
     'float bell(float d, float width) { return exp(-d * d / (width * width)); }',
-    'vec4 breathing(float t) {',
-    '  float cycle = uInhale + uExhale;',
-    '  float local = mod(t, cycle);',
-    '  float ip = clamp(local / uInhale, 0.0, 1.0);',
-    '  float ep = clamp((local - uInhale) / uExhale, 0.0, 1.0);',
-    '  float expansion = ip * ip * (3.0 - 2.0 * ip);',
-    '  float release = ep * ep * (3.0 - 2.0 * ep);',
-    '  float presence = smoothstep(0.0, 0.16, ip) * (1.0 - smoothstep(0.24, 1.0, ep));',
-    '  float phaseClock = floor(t / cycle) + (local < uInhale ? ip * 0.5 : 0.5 + ep * 0.5);',
-    '  return vec4(expansion, release, presence, phaseClock);',
-    '}',
     'vec3 background(vec2 p) {',
     '  vec3 c = hsl(uHue, 0.32, 0.955);',
     '  float blue = exp(-dot(p - vec2(-0.67, 0.31), p - vec2(-0.67, 0.31)) / 0.66);',
@@ -87,7 +75,7 @@
     "}",
     "vec3 ripples(vec2 p, vec3 c, float t) {",
     "  float r=length(p);",
-    "  vec4 breath=breathing(t);",
+    "  vec4 breath=uBreath;",
     "  vec2 radial=p/max(.001,r);",
     "  float m=breath.w;",
     "  vec2 swell=vec2(noise(p*7.1+vec2(m*.34,1.7)),noise(p*8.2-vec2(.7,m*.34)))-.5;",
@@ -129,7 +117,7 @@
     'vec3 smoke(vec2 p, vec3 c, float t) {',
     '  // A single open torus, viewed straight down. Cartesian domain warping',
     '  // avoids evenly repeated petals or a radial flower silhouette.',
-    '  vec4 breath = breathing(t);',
+    '  vec4 breath = uBreath;',
     '  float radius = 0.070 + 0.300 * breath.x + 0.205 * breath.y;',
     '  float life = breath.z;',
     '  vec2 drift = vec2(breath.w * 0.10, -breath.w * 0.06);',
@@ -173,20 +161,17 @@
     return v * v * (3 - 2 * v);
   }
 
-  function breathState(time, inhale, exhale) {
-    var cycle = inhale + exhale;
-    var local = time % cycle;
-    var isInhale = local < inhale;
-    var ip = Math.max(0, Math.min(1, local / inhale));
-    var ep = Math.max(0, Math.min(1, (local - inhale) / exhale));
-    var release = smooth(0, 1, ep);
+  // The same state drives the shader and the fallback. The crests decelerate
+  // into the hold and leave it at rest, without resetting the travelling wave.
+  function breathState(step) {
+    var ip = step.ip, ep = step.ep;
+    var rise = ip + ip * ip * (1 - ip);
+    var fall = ep - ep * (1 - ep) * (1 - ep);
     return {
-      phase: isInhale ? 'inhale' : 'exhale',
-      phaseProgress: isInhale ? ip : ep,
       expansion: smooth(0, 1, ip),
-      release: release,
+      release: smooth(0, 1, ep),
       presence: smooth(0, 0.16, ip) * (1 - smooth(0.24, 1, ep)),
-      phaseClock: Math.floor(time / cycle) + (isInhale ? ip * 0.5 : 0.5 + ep * 0.5)
+      phaseClock: step.round + (rise + fall) * 0.5
     };
   }
 
@@ -207,8 +192,7 @@
     this._destroyed = false;
     this._lost = false;
     this._last = null;
-    // Inspection only: elapsed is the effective time sent to the renderer,
-    // including the settled exhale composition used for reduced motion.
+    // Track active practice time separately from the time used for the texture.
     this.lastDraw = null;
     this._originalVisibility = canvas && canvas.style ? canvas.style.visibility : '';
     if (!canvas || typeof canvas.getContext !== 'function') return;
@@ -306,8 +290,7 @@
         time: gl.getUniformLocation(program, 'uTime'),
         hue: gl.getUniformLocation(program, 'uHue'),
         style: gl.getUniformLocation(program, 'uStyle'),
-        inhale: gl.getUniformLocation(program, 'uInhale'),
-        exhale: gl.getUniformLocation(program, 'uExhale'),
+        breath: gl.getUniformLocation(program, 'uBreath'),
         dark: gl.getUniformLocation(program, 'uDark')
       };
       this.supported = true;
@@ -402,14 +385,16 @@
     var hue = ((finite(options.hue, 210) % 360) + 360) % 360;
     var style = options.style === 'smoke' ? 'smoke' : 'ripple';
     var reduced = !!options.reduced;
-    var inhale = Math.max(2, Math.min(12, finite(options.inhale, 4)));
-    var exhale = Math.max(2, Math.min(12, finite(options.exhale, 6)));
+    var stages = window.PiankeContent.breathStages;
+    var current = window.PiankeContent.breathAt(elapsed);
     var theme = options.theme || document.documentElement.getAttribute('data-theme') || 'minimal';
     var dark = theme === 'dusk';
-    this._last = { elapsed: elapsed, hue: hue, style: style, reduced: reduced, inhale: inhale, exhale: exhale, theme: theme };
-    // Reduced motion preserves a legible, settled composition instead of pulsing.
-    var time = reduced ? inhale + exhale * 0.18 : elapsed;
-    var breath = breathState(time, inhale, exhale);
+    this._last = { elapsed: elapsed, hue: hue, style: style, reduced: reduced, theme: theme };
+    // Reduced motion keeps a single still image while the words and dots progress.
+    var settled = stages[0].seconds + stages[1].seconds + stages[2].seconds * 0.18;
+    var visual = reduced ? window.PiankeContent.breathAt(settled) : current;
+    var time = visual.flowTime;
+    var breath = breathState(visual);
     if (this.backend === 'webgl' && this._gl && this._program && !this._lost) {
       try {
         var gl = this._gl;
@@ -421,28 +406,28 @@
         gl.uniform1f(this._uniforms.time, time);
         gl.uniform1f(this._uniforms.hue, hue / 360);
         gl.uniform1f(this._uniforms.style, style === 'smoke' ? 1 : 0);
-        gl.uniform1f(this._uniforms.inhale, inhale);
-        gl.uniform1f(this._uniforms.exhale, exhale);
+        gl.uniform4f(this._uniforms.breath, breath.expansion, breath.release, breath.presence, breath.phaseClock);
         gl.uniform1f(this._uniforms.dark, dark ? 1 : 0);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       } catch (error) {
         this.error = error && error.message ? error.message : String(error);
         this._setupFallback();
         this.resize();
-        if (this._ctx) this._draw2D(time, style, hue, inhale, exhale, dark);
+        if (this._ctx) this._draw2D(breath, style, hue, dark);
       }
     } else if (this._ctx) {
       this._attachFallback();
-      this._draw2D(time, style, hue, inhale, exhale, dark);
+      this._draw2D(breath, style, hue, dark);
     }
     this.lastDraw = {
-      elapsed: time, style: style, hue: hue, reduced: reduced, backend: this.backend, theme: theme,
-      phase: breath.phase, phaseProgress: breath.phaseProgress, inhale: inhale, exhale: exhale
+      elapsed: elapsed, flowTime: time, style: style, hue: hue, reduced: reduced, backend: this.backend, theme: theme,
+      phase: current.stage.id, phaseProgress: current.progress, phaseClock: breath.phaseClock,
+      inhale: stages[0].seconds, hold: stages[1].seconds, exhale: stages[2].seconds
     };
     return { backend: this.backend, width: this.width, height: this.height, reduced: reduced };
   };
 
-  PiankeMotion.prototype._draw2D = function (time, style, hue, inhale, exhale, dark) {
+  PiankeMotion.prototype._draw2D = function (breath, style, hue, dark) {
     var ctx = this._ctx;
     if (!ctx) return;
     var width = this.width;
@@ -450,7 +435,6 @@
     var unit = Math.min(width, height);
     var cx = width / 2;
     var cy = height / 2;
-    var breath = breathState(time, inhale, exhale);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.filter = 'none';

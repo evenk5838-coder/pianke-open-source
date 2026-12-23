@@ -1,17 +1,28 @@
 /* Small feedback and acoustic envelope on the same clock as the exercise. */
 window.PiankePractice=(()=>{
-  const countdown=()=>'<div class="breath-dots" aria-hidden="true">'+('<i></i>'.repeat(6))+'</div>';
-  function breath(){
-    return '<div class="breath-copy"><p class="visually-hidden" id="phaseLabel">鼻吸 · 4 秒</p><h2 id="breathTitle">吸气</h2><p id="breathWay">用鼻子，轻轻吸气</p>'+countdown()+
-      '<p class="visually-hidden" id="phaseHint">不用刻意深呼吸。前两轮跟随人声，之后跟随提示音</p></div>';
+  function breath() {
+    const n=Math.max(...PiankeContent.breathStages.map(s=>s.seconds));
+    return '<div class="breath-copy"><p class="visually-hidden" id="phaseLabel" role="status" aria-atomic="true"></p>'+
+      '<h2 id="breathTitle">准备</h2><p id="breathWay">自然呼吸</p>'+
+      '<div class="breath-dots" aria-hidden="true">'+('<i hidden></i>'.repeat(n))+'</div>'+
+      '<p class="visually-hidden" id="phaseHint">高音鼻吸，长音屏息，低音口呼。</p></div>';
   }
-  function breathTime(s,within,inhale,total){
-    const start=within<inhale,second=Math.floor(start?within:within-inhale);
-    const key=(start?0:inhale)+second;if(s.second===key)return;
-    s.second=key;
+  function breathTime(s,step){
+    const {stage,key,local}=step;
+    const second=Math.floor(local);
+    if(s.second===second && s.breathKey===key)return;
+    if(s.breathKey!==key){
+      s.breathKey=key;
+      $('#session').dataset.breathPhase=stage.id;
+      $('#breathTitle').textContent=stage.title;
+      $('#breathWay').textContent=stage.way;
+      $('#phaseLabel').textContent=stage.action+' · '+stage.seconds+' 秒';
+    }
+    s.second=second;
     $$('.breath-dots i').forEach((dot,i)=>{
-      dot.hidden=i>=(start?inhale:total-inhale);
-      dot.classList.toggle('filled',i<second);dot.classList.toggle('current',i===second);
+      dot.hidden=i>=stage.seconds;
+      dot.classList.toggle('filled',i<second);
+      dot.classList.toggle('current',i===second);
     });
   }
   const pearl='<div class="pearl"></div>';

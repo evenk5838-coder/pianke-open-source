@@ -4,13 +4,21 @@
 
 片刻是一款 Mac 菜单栏应用。读累了，就去莫奈的池塘边听三分钟水声。想重新集中注意力，可以点开一局舒尔特表。练习结束，收起面板，继续手边的事。
 
-**[直接体验网页版](https://evenk5838-coder.github.io/pianke-open-source/app/)** · **[下载 Mac 体验版](https://github.com/evenk5838-coder/pianke-open-source/releases/tag/v0.5.3)** · [查看动态演示](https://evenk5838-coder.github.io/pianke-open-source/) · [从源码构建](#在-mac-上运行)
+**[直接体验网页版](https://evenk5838-coder.github.io/pianke-open-source/app/)** · **[下载 Mac 体验版](https://github.com/evenk5838-coder/pianke-open-source/releases/tag/v0.5.5)** · [查看动态演示](https://evenk5838-coder.github.io/pianke-open-source/) · [从源码构建](#在-mac-上运行)
 
-当前为 **0.5.3 / build 18**。Mac 版适用于 Apple 芯片、macOS 14 及以上，可离线使用。无需账号或 API Key。
+当前为 **0.5.5 / build 20**。Mac 版适用于 Apple 芯片、macOS 14 及以上，可离线使用。无需账号或 API Key。
 
 ![片刻名画空间，莫奈《睡莲》与环境声、配乐、时长选项](docs/media/gallery.jpg)
 
 ## 这次更新
+
+**在吸气和呼气之间，轻轻停两秒。** 打开「放松一下 → 呼吸引导」，跟着水波鼻吸 4 秒，屏息 2 秒，再用嘴缓缓呼气 6 秒。前两轮有人声带练，之后听高音、长音和低音就可以跟上节奏。这次也修好了屏息长音和下一句挤在一起的问题。
+
+![两秒屏息时的水波与计时圆点](docs/media/breathing.jpg)
+
+[查看 0.5.5 完整更新与安装说明](docs/UPDATE-0.5.5.md)
+
+## 还有这些体验
 
 **溪流慢了一点。** 在「放松一下 → 自然声景 → 小溪缓流」里，看看水纹怎样绕过石头。林间浅溪和庭院水径的水流都放缓了。再换到「傍晚小火 → 林畔小火」，看远处湖面轻轻起伏，火苗从木柴间升起，石头上也有了明暗变化。
 
@@ -47,22 +55,20 @@
 
 ### 跟着呼吸，慢一点
 
-鼻吸 4 秒、口呼 6 秒，水波或烟圈跟随节奏变化。人声带前两轮，之后用高低音提示。控制默认隐藏，点一下画面就能调音量、暂停或结束。
-
-![呼吸引导的沉浸界面](docs/media/breathing.jpg)
+选 3、5 或 10 分钟，再选水波或烟圈。想安静地跟着声音练习，可以关掉人声，从第一轮就听提示音。点一下画面就能调音量、暂停或结束。随时可以按自己的节奏呼气。
 
 可选择极简、雾光玻璃、暮色玻璃三种主题，调整面板透明度和呼吸动效色调。偏好保存在本机，练习记录由你决定是否保存。[查看完整操作说明](docs/FEATURES.md)
 
 ## 在 Mac 上运行
 
-**直接下载**　到 [GitHub Releases](https://github.com/evenk5838-coder/pianke-open-source/releases/tag/v0.5.3) 选择 [Pianke-0.5.3-macOS-arm64.zip](https://github.com/evenk5838-coder/pianke-open-source/releases/download/v0.5.3/Pianke-0.5.3-macOS-arm64.zip)，解压后将「片刻.app」拖进「应用程序」。载有全部素材，约 279 MiB。
+**直接下载**　到 [GitHub Releases](https://github.com/evenk5838-coder/pianke-open-source/releases/tag/v0.5.5) 选择 [Pianke-0.5.5-macOS-arm64.zip](https://github.com/evenk5838-coder/pianke-open-source/releases/download/v0.5.5/Pianke-0.5.5-macOS-arm64.zip)，解压后将「片刻.app」拖进「应用程序」。载有全部素材，约 342 MiB。
 
 **兼容性**　Apple 芯片 Mac，macOS 14 或更新版本。体验包使用本机临时签名，尚未经过 Apple 发行公证。若系统阻止打开，可先用[网页版](https://evenk5838-coder.github.io/pianke-open-source/app/)，或在本机从源码构建。
 
 **从源码构建**　需安装 Xcode Command Line Tools。在终端执行以下命令。
 
 ```sh
-git clone --depth 1 --branch v0.5.3 https://github.com/evenk5838-coder/pianke-open-source.git
+git clone --depth 1 --branch v0.5.5 https://github.com/evenk5838-coder/pianke-open-source.git
 cd pianke-open-source
 zsh outputs/pianke-desktop/build.command
 open outputs/片刻.app
@@ -83,7 +89,7 @@ zsh outputs/pianke/start.command
 ## 范围、数据与许可
 
 - 22 段短片覆盖 14 个自然声景、4 幅画和 4 个想象故事。每段 10 至 14 秒，可切回静画。见[画作来源](outputs/pianke/assets/gallery/SOURCES.md)和[影像说明](outputs/pianke/assets/loops/README.md)。
-- 54 段普通话引导由 Marin 预设 AI 音色生成，按原速播放。环境录音与配乐的署名、处理方式与许可见[声音清单](outputs/pianke/assets/audio/LICENSES.md)。
+- 56 段普通话引导由 Marin 预设 AI 音色生成，按原速播放。环境录音与配乐的署名、处理方式与许可见[声音清单](outputs/pianke/assets/audio/LICENSES.md)。
 - 网页层和资源位于 `outputs/pianke/`，Mac 宿主和构建脚本位于 `outputs/pianke-desktop/`，项目介绍页位于 `site/`。
 - 项目提供休息和练习工具，不承诺医疗、视力或注意力改善效果。眼部示意尚未经过专业人员逐图审校。长时使用和跨设备表现仍待体验反馈。
 - 代码采用 [MIT](LICENSE)。第三方素材分别适用各自许可。见 [NOTICE.md](NOTICE.md)、[数据与隐私](PRIVACY.md)和[验证范围](outputs/pianke/VERIFICATION.md)。

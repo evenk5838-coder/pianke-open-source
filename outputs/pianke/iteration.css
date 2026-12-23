@@ -4,9 +4,38 @@
 .config-footer{display:flex;justify-content:space-between;flex:none;gap:16px;align-items:center}
 .config-footer .primary{min-width:180px;padding:13px 21px;display:flex;justify-content:space-between;gap:30px}
 .config-footer>.small{font-size:11px}
-.breath-timing{display:flex;align-items:center;justify-content:center;gap:34px;margin:20px 0 26px;padding:16px;background:var(--glass,#ffffff50);border:1px solid #ffffff70;border-radius:18px;color:var(--muted)}
-.breath-timing b{font-size:27px;line-height:1.2;font-weight:450;color:var(--ink);margin-right:5px}
-.breath-timing i{width:1px;height:25px;background:var(--muted);opacity:.2}
+/* Keep the three cues legible even in the narrower Mac sheet. */
+.breath-timing {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:center;
+  gap:0;
+  margin:18px 0 22px;
+  padding:14px 0;
+  background:var(--glass,#ffffff50);
+  border:1px solid #ffffff70;
+  border-radius:18px;
+  color:var(--muted);
+}
+.breath-timing .breath-step {
+  text-align:center;
+  line-height:1.3;
+  min-width:0;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.breath-step + .breath-step {border-inline-start:1px solid color-mix(in srgb,var(--muted) 21%,transparent)}
+.breath-step b {font-size:26px;font-weight:450;color:var(--ink);margin-right:3px}
+.breath-step small {display:block;margin-top:3px;font-size:13px;letter-spacing:.04em}
+.breath-step small strong {color:var(--ink);font-weight:530}
+@media(max-width:480px) {
+  .breath-timing{padding:11px 0;margin:12px 0 16px}
+  .breath-step b{font-size:22px}
+  .breath-step small{font-size:12px;letter-spacing:0}
+}
+
+
+
 .session-summary{display:flex;flex-direction:column;gap:5px;border-radius:18px;padding:17px 20px;background:var(--glass,#ffffff50);margin:20px 0}
 .session-summary strong{font-size:21px;font-weight:450}.session-summary span{font-size:12px;color:var(--muted)}
 .sound-scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
@@ -70,7 +99,17 @@
 .paused .nature-haze,.paused .rest-eye-visual,.paused .rest-eye-visual *{animation-play-state:paused!important;transition:none!important}
 .session.paused .experience>h2,.session.paused .experience>p,.session.paused .experience>.focus-anchor,.session.paused .experience>.body-guide,.session.paused .experience>.breath-copy{animation:none!important;opacity:1;transform:none}
 html[data-theme='dusk'] .sound-scenes .selected{background:#9ab9e125}
-html[data-theme='dusk'] .breath-timing{border-color:#b9d3ef26}
+html[data-theme='dusk'] .breath-timing{
+  background:linear-gradient(115deg,#adceff15,#c1b5f80d);
+  border-color:#b9d3ef35;
+}
+.config-shell:has(.breath-timing) :is(.config-description,.breath-timing,.config-footer>.small){
+  color:color-mix(in srgb,var(--ink) 42%,var(--muted));
+}
+@media(max-width:650px){
+  .config-shell:has(.breath-timing) .config-footer{flex-direction:column;gap:7px;padding:10px 20px 13px}
+  .config-shell:has(.breath-timing) .config-footer>.small{display:block;margin:0}
+}
 html[data-theme='dusk'] .eye-guide{--eg-skin:#334557;--eg-hand-fill:#3e5363;--eg-panel:#b0cbe516}
 @keyframes nature-haze{from{transform:translate3d(-1.5%,-1%,0);opacity:.55}to{transform:translate3d(1.5%,1%,0);opacity:.95}}
 @media(max-width:650px){.config-footer{padding:16px 20px}.config-footer>.small{display:none}.config-footer .primary{width:100%}.theme-choices{gap:6px}.theme-choice{padding:7px;gap:5px}.theme-choice small{font-size:9px}.body-session .body-scan-stage{width:280px;height:200px}.body-session .experience #guidance{font-size:12px}.eye-session .experience{padding:42px 18px 115px;overflow:auto}.eye-session .eg-figure{height:25vh}.search-session .search-board{width:min(calc(100vw - 30px),calc(100dvh - 235px));gap:4px;padding:10px}.search-session .search-board button{border-radius:7px}.focus-guide-caption{bottom:14vh}}

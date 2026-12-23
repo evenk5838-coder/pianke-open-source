@@ -28,7 +28,7 @@
 
 ## 固定人声与背景音
 
-0.5.3 包含 54 段 Marin AI 固定引导、7条CC0环境录音和4首CC BY 4.0配乐。详见[人声来源](voice/marin/PROVENANCE.md)、[音频许可](audio/LICENSES.md)和[署名](audio/ATTRIBUTION.md)。这些声音不是照片拍摄地点的同期录音。
+0.5.5 包含 56 段 Marin AI 固定引导、7条CC0环境录音和4首CC BY 4.0配乐。详见[人声来源](voice/marin/PROVENANCE.md)、[音频许可](audio/LICENSES.md)和[署名](audio/ATTRIBUTION.md)。这些声音不是照片拍摄地点的同期录音。
 
 
 ## 0.3.6 AI 静态场景

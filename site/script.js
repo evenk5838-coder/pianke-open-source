@@ -4,7 +4,7 @@ const demos={
   eyes:{src:'media/eyes.jpg',alt:'眼保健操第一节，双手示范眉头位置',caption:'每节先看位置和手势，再跟随节拍。动作示意仅供参考。'},
   gallery:{src:'media/gallery.jpg',alt:'选择睡莲，试听环境声与轻钢琴，设置停留时长',caption:'先试听环境声与配乐。进入画中后，可以看全画或铺满屏幕。'},
   home:{src:'media/home.jpg',alt:'片刻首页的四个入口与练习卡片',caption:'选择放松一下、名画空间、找回专注或眼睛休息。'},
-  breathing:{src:'media/breathing.jpg',alt:'片刻呼吸引导的真实界面，柔和波纹与吸呼提示',caption:'鼻吸 4 秒、口呼 6 秒。水波或烟圈跟随同一呼吸时钟变化。'},
+  breathing:{src:'media/breathing.jpg',alt:'片刻呼吸引导的屏息阶段，柔和水波与两个计时圆点',caption:'鼻吸 4 秒、屏息 2 秒、口呼 6 秒。前两轮听人声，再跟着高音、长音和低音练习。'},
   scenes:{src:'media/scene-picker.jpg',alt:'自然声景设置页，小溪缓流与两处可选风景',caption:'先选声音，再选风景。每一类分别记住上次的画面选择。'},
   immersion:{src:'media/scene-immersion.jpg',alt:'林畔小火的湖面与营火，控制条隐藏',caption:'控件默认隐藏。点击画面后，可调整音量、暂停、结束或换图。'}
 };

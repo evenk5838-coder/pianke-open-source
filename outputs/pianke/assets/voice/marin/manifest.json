@@ -4,39 +4,55 @@
   "model": "gpt-realtime-2.1-mini",
   "ai_generated": true,
   "speed": 1.0,
-  "processing": "none",
+  "processing": "Original PCM, 1x playback. Silence removed in B06 (340 ms tail) and B09 (340 ms within phrase cumulatively, 350 ms tail).",
   "clips": [
     {
-      "id": "B01",
+      "id": "B05",
       "group": "breath",
-      "text": "用鼻子，轻轻吸气。",
-      "file": "B01.wav",
-      "duration": 2.65,
-      "sha256": "c7091a0c538c55b171b7860657ac490cd91e0d420d07b5bb772e32fece1ffc5f"
+      "text": "用鼻子，轻轻吸气四秒。",
+      "file": "B05.wav",
+      "duration": 2.85,
+      "sha256": "acbddfe1cb45c7fd58cf7739a824a7c6635a100476247cb9e7ebb9b4bba46e25"
     },
     {
-      "id": "B02",
+      "id": "B06",
       "group": "breath",
-      "text": "用嘴巴，缓缓呼气。",
-      "file": "B02.wav",
-      "duration": 2.6,
-      "sha256": "a2dd9af29508eccca90c3da15b64ed2e74d26438628c215fd8317ebc78940a09"
+      "text": "憋气两秒。",
+      "file": "B06.wav",
+      "duration": 1.46,
+      "sha256": "8273e5daa77d32fe5ba701582e556c306889b15b43c8b64a9c94545f26856552"
     },
     {
-      "id": "B03",
+      "id": "B07",
       "group": "breath",
-      "text": "鼻子吸气。",
-      "file": "B03.wav",
-      "duration": 1.1,
-      "sha256": "765290d02ff9902012bfdf4a8ce00a01474c4fcd995b66f27edcc6f03cb9dca1"
+      "text": "用嘴巴，缓缓呼气六秒。",
+      "file": "B07.wav",
+      "duration": 4.0,
+      "sha256": "c11e5bb38681f125098a34dafa52fb53e74064b524396485b79e35868dc44b46"
     },
     {
-      "id": "B04",
+      "id": "B08",
       "group": "breath",
-      "text": "嘴巴呼气。接下来，高音吸，低音呼。",
-      "file": "B04.wav",
-      "duration": 4.15,
-      "sha256": "405d71e4f35af10085cc2ac6e1db168334aa935196bb665eeec30da47d2f4fb3"
+      "text": "听到高音，用鼻子吸气。",
+      "file": "B08.wav",
+      "duration": 2.55,
+      "sha256": "a3b2d1d2c654202e4aed5e7215ed65ef9aa59eb4487e98a2fe4a5f0068b5eb4a"
+    },
+    {
+      "id": "B09",
+      "group": "breath",
+      "text": "长音，憋气。",
+      "file": "B09.wav",
+      "duration": 1.61,
+      "sha256": "b1a4dd24241c510f752dd535c570bb68bc011bff32cf9ad5589ab2a7a9052d4f"
+    },
+    {
+      "id": "B10",
+      "group": "breath",
+      "text": "低音，慢慢呼气。接下来，跟着提示音就好。",
+      "file": "B10.wav",
+      "duration": 4.55,
+      "sha256": "89814432c2ebbb30ad1e2bffcc991261f27b06bbf554274114d1a2d509f60ea4"
     },
     {
       "id": "S01",
@@ -439,5 +455,5 @@
       "sha256": "7159c33b3dc89ec9db85cd392625b67bf991f32dca02ca3f6a5f228e6bb214d1"
     }
   ],
-  "last_updated": "2026-11-15"
+  "last_updated": "2026-12-23"
 }

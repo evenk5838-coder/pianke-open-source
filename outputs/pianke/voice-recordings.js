@@ -1,24 +1,34 @@
 /* Fixed AI-generated Marin recordings. Original audio, normal playback speed. */
 window.PIANKE_VOICE_RECORDINGS = Object.freeze({
-  "用鼻子，轻轻吸气。": {
-    "id": "B01",
-    "src": "assets/voice/marin/B01.wav",
-    "duration": 2.65
+  "用鼻子，轻轻吸气四秒。": {
+    "id": "B05",
+    "src": "assets/voice/marin/B05.wav",
+    "duration": 2.85
   },
-  "用嘴巴，缓缓呼气。": {
-    "id": "B02",
-    "src": "assets/voice/marin/B02.wav",
-    "duration": 2.6
+  "憋气两秒。": {
+    "id": "B06",
+    "src": "assets/voice/marin/B06.wav",
+    "duration": 1.46
   },
-  "鼻子吸气。": {
-    "id": "B03",
-    "src": "assets/voice/marin/B03.wav",
-    "duration": 1.1
+  "用嘴巴，缓缓呼气六秒。": {
+    "id": "B07",
+    "src": "assets/voice/marin/B07.wav",
+    "duration": 4.0
   },
-  "嘴巴呼气。接下来，高音吸，低音呼。": {
-    "id": "B04",
-    "src": "assets/voice/marin/B04.wav",
-    "duration": 4.15
+  "听到高音，用鼻子吸气。": {
+    "id": "B08",
+    "src": "assets/voice/marin/B08.wav",
+    "duration": 2.55
+  },
+  "长音，憋气。": {
+    "id": "B09",
+    "src": "assets/voice/marin/B09.wav",
+    "duration": 1.61
+  },
+  "低音，慢慢呼气。接下来，跟着提示音就好。": {
+    "id": "B10",
+    "src": "assets/voice/marin/B10.wav",
+    "duration": 4.55
   },
   "如果舒服，可以闭上眼睛。留意鼻尖，感觉空气轻轻经过。呼吸保持自然。": {
     "id": "S01",
@@ -130,6 +140,11 @@ window.PIANKE_VOICE_RECORDINGS = Object.freeze({
     "src": "assets/voice/marin/F04.wav",
     "duration": 5.2
   },
+  "可以闭上眼睛。想象一处安静的林间。": {
+    "id": "I01",
+    "src": "assets/voice/marin/I01.wav",
+    "duration": 4.4
+  },
   "柔和的光透过树叶，远处有平静的水。": {
     "id": "I02",
     "src": "assets/voice/marin/I02.wav",
@@ -234,11 +249,6 @@ window.PIANKE_VOICE_RECORDINGS = Object.freeze({
     "id": "E01",
     "src": "assets/voice/marin/E01.wav",
     "duration": 5.4
-  },
-  "可以闭上眼睛。想象一处安静的林间。": {
-    "id": "I01",
-    "src": "assets/voice/marin/I01.wav",
-    "duration": 4.4
   },
   "可以闭上眼睛。想象你坐在窗边，列车正穿过云海。": {
     "id": "I06",

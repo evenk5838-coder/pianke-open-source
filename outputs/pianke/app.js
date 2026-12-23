@@ -7,7 +7,7 @@ const icon = name => `<svg class="icon" aria-hidden="true"><use href="#icon-${na
 const clockIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>';
 const closedEye = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c4 6 14 6 18 0M6 13l-2 3m7-1v3m6-5 2 3"/></svg>';
 const METHODS = [
-  {id:'breath',cat:'relax',name:'呼吸引导',desc:'跟着舒适的节奏，让呼吸慢慢放松',times:[3,5,10],detail:'鼻子轻轻吸气，嘴巴缓缓呼气。人声只带前两轮，之后听高音吸气、低音呼气。无需刻意深呼吸，也不屏息；保持自己舒服的节奏。',audio:'ambient',voice:true,closed:true},
+  {id:'breath',cat:'relax',name:'呼吸引导',desc:'跟着舒适的节奏，让呼吸慢慢放松',times:[3,5,10],detail:'用鼻子吸气，屏息后再用嘴巴缓缓呼气。前两轮跟着人声，第三轮起听提示音。',audio:'ambient',voice:true,closed:true},
   {id:'body',cat:'relax',name:'身体扫描',desc:'从头到脚，留意身体此刻的感受',times:[5,10],detail:'坐得舒服一些，可以闭眼听引导。睁眼时，人形轮廓会在当前部位微微亮起。不需要收紧、按摩或改变什么。',audio:'soft',voice:true,closed:true},
   {id:'nature',cat:'relax',name:'自然声景',desc:'水声、微风与火声，陪你停一会儿',times:[3,5,10],detail:'选一种声音，让环境陪你停一会儿。可以睁眼，也可以闭眼聆听。',audio:'wind',voice:false,closed:true},
   {id:'gallery',cat:'gallery',name:'名画空间',times:[3,5,10],audio:'gallery',voice:false},
@@ -26,7 +26,6 @@ const CATEGORIES = {
   focus:['找回专注','把注意，交给一件简单的事','无需表现得更好 · 按自己的节奏'],
   eyes:['眼睛休息','暂时放下文字，留一点空白','两种方式 · 随时可以停止']
 };
-const BREATH = {inhale:4,exhale:6}; // Experience pacing, not a clinical prescription.
 const defaults = {save:null,volume:22,opacity:73,hue:212,visual:'ripple',voice:true,theme:'minimal',scene:'water',sceneImages:{},music:'M01',backgroundLevel:70};
 let prefs = {...defaults};
 try { const p = JSON.parse(localStorage.getItem('pianke.prefs') || '{}'); prefs = {...defaults,...p}; } catch {}
@@ -125,12 +124,22 @@ function drawConfig() {
   }
   const durationChoices=m.fixed?'<div class="session-summary"><strong>完整六节</strong><span>讲解后倒数 2 秒 · 每节四个八拍</span></div>':`<h3>${m.game?'练习局数':'停留多久'}</h3><div class="choices">${m.times.map(t=>`<button data-duration="${t}" class="${duration===t?'selected':''}" aria-pressed="${duration===t}">${t}${m.game?' 局':' 分钟'}</button>`).join('')}</div>`;
   const gameChoices=m.game?`<h3>${m.id==='schulte'?'手动选择难度':'搜索密度'}</h3><div class="choices">${[3,4,5].map(n=>`<button data-difficulty="${n}" class="${difficulty===n?'selected':''}" aria-pressed="${difficulty===n}">${m.id==='schulte'?`${n} × ${n}`:['5 × 5','7 × 7','9 × 9'][n-3]}</button>`).join('')}</div>`:'';
-  const breathing=m.id==='breath'?`<div class="breath-timing"><span><b>4</b> 秒吸气</span><i></i><span><b>6</b> 秒呼气</span></div><h3>呼吸视觉</h3><div class="choices">${[['smoke','轻薄烟圈'],['ripple','宽柔水波']].map(([v,label])=>`<button data-visual="${v}" class="${prefs.visual===v?'selected':''}" aria-pressed="${prefs.visual===v}">${label}</button>`).join('')}</div>`:'';
+  const breathing=m.id==='breath'?`<div class="breath-timing" aria-label="每轮 ${PiankeContent.breathPeriod} 秒" role="group">${PiankeContent.breathStages.map(p=>`<div class="breath-step"><b>${p.seconds}</b> 秒<small><strong>${p.action}</strong> · ${p.signal}</small></div>`).join('')}</div><h3>呼吸视觉</h3><div class="choices">${[['smoke','轻薄烟圈'],['ripple','宽柔水波']].map(([v,label])=>`<button data-visual="${v}" class="${prefs.visual===v?'selected':''}" aria-pressed="${prefs.visual===v}">${label}</button>`).join('')}</div>`:'';
   const music=['soft','ambient'].includes(m.audio)?`<div class="field music-choice"><label for="startMusic">背景配乐</label><select id="startMusic">${PiankeContent.music.map(x=>`<option value="${x.id}" ${prefs.music===x.id?'selected':''}>${x.name}</option>`).join('')}</select></div>`:'';
   const background=['wind','soft','ambient'].includes(m.audio)?`<div class="field"><label for="startBackground">背景强度</label><input id="startBackground" type="range" min="0" max="100" value="${prefs.backgroundLevel}"></div><p class="small">背景轻声铺底，人声出现时会再降低。</p>`:'';
-  dialog(`<div class="config-shell"><div class="config-main"><span class="badge">${m.fixed?'完整动画跟练':m.game?'按自己的节奏':'留一点空白'}</span><h2 id="dialogTitle">${m.name}</h2><p class="config-description">${m.detail}</p>${durationChoices}${gameChoices}${breathing}${music}<details class="config-detail"><summary>声音与更多设置</summary><div class="field"><label for="startSound">练习声音</label><select id="startSound"><option value="on" ${m.audio!=='none'||m.voice?'selected':''}>开启</option><option value="off" ${m.audio==='none'&&!m.voice?'selected':''}>静音</option></select></div><div class="field"><label for="startVolume">音量</label><input id="startVolume" type="range" min="0" max="100" value="${prefs.volume}"></div>${background}${m.voice?`<label class="voice-option"><input type="checkbox" id="startVoice" ${prefs.voice?'checked':''}> ${m.id==='focus'?'间隔语音提醒':'人声引导'}</label><p class="small">Marin 轻柔引导 · AI 生成的固定录音，保持原声原速，可关闭。</p>`:''}<p class="small">随时点击画面可唤出暂停、音量与结束。可以保持自己的舒服节奏。</p>${m.id==='eye'?'<a href="assets/eye-guide-sources.md" target="_blank">查看动作来源与说明 ↗</a>':''}</details></div><div class="config-footer"><span class="small">${m.game?'无需赶时间':m.id==='breath'?'不用刻意深呼吸':'给自己留一点空白'}</span><button id="startBtn" class="primary">开始${m.id==='eye'?'跟练':'这段片刻'} <span aria-hidden="true">↗</span></button></div></div>`);
+  dialog(`<div class="config-shell"><div class="config-main"><span class="badge">${m.fixed?'完整动画跟练':m.game?'按自己的节奏':'留一点空白'}</span><h2 id="dialogTitle">${m.name}</h2><p class="config-description">${m.detail}</p>${durationChoices}${gameChoices}${breathing}${music}<details class="config-detail"><summary>声音与更多设置</summary><div class="field"><label for="startSound">练习声音</label><select id="startSound"><option value="on" ${m.audio!=='none'||m.voice?'selected':''}>开启</option><option value="off" ${m.audio==='none'&&!m.voice?'selected':''}>静音</option></select></div><div class="field"><label for="startVolume">音量</label><input id="startVolume" type="range" min="0" max="100" value="${prefs.volume}"></div>${background}${m.voice?`<label class="voice-option"><input type="checkbox" id="startVoice" ${prefs.voice?'checked':''}> ${m.id==='focus'?'间隔语音提醒':'人声引导'}</label><p class="small">Marin 轻柔引导 · AI 生成的固定录音，保持原声原速，可关闭。</p>`:''}<p class="small">随时点击画面可唤出暂停、音量与结束。可以保持自己的舒服节奏。</p>${m.id==='eye'?'<a href="assets/eye-guide-sources.md" target="_blank">查看动作来源与说明 ↗</a>':''}</details></div><div class="config-footer"><span class="small">${m.game?'无需赶时间':m.id==='breath'?'不舒服时，可直接呼气':'给自己留一点空白'}</span><button id="startBtn" class="primary">开始${m.id==='eye'?'跟练':'这段片刻'} <span aria-hidden="true">↗</span></button></div></div>`);
   $$('[data-duration]').forEach(b=>b.onclick=()=>{duration=+b.dataset.duration;$$('[data-duration]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b);});});
   $$('[data-difficulty]').forEach(b=>b.onclick=()=>{difficulty=+b.dataset.difficulty;$$('[data-difficulty]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b);});});
+  if(m.id==='breath'){
+    const description=$('#dialog .config-description');
+    const explain=()=>{
+      const silent=$('#startSound').value==='off'||Number($('#startVolume').value)===0;
+      description.textContent=silent?'跟着画面鼻吸、屏息，再用嘴巴缓缓呼气。每个圆点代表一秒。':
+        !$('#startVoice').checked||!voiceAvailable?'听到高音，用鼻子吸气。长音时屏息，低音时用嘴巴缓缓呼气。':m.detail;
+    };
+    $('#startSound').onchange=$('#startVoice').onchange=$('#startVolume').oninput=explain;
+    explain();
+  }
   $$('[data-visual]').forEach(b=>b.onclick=()=>{prefs.visual=b.dataset.visual;$$('[data-visual]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b);});savePrefs();});
   $('#startBtn').onclick=()=>{
     const config={sound:$('#startSound').value==='on',volume:+$('#startVolume').value,opening:false,voice:!!$('#startVoice')?.checked,scene:selectedScene(),sceneImage:selectedSceneImage().id,music:$('#startMusic')?.value||prefs.music,backgroundLevel:$('#startBackground')?+$('#startBackground').value:prefs.backgroundLevel};
@@ -157,7 +166,7 @@ async function initAudio(on,volume,epoch=audioEpoch) {
       await audioCtx.resume();if(epoch!==audioEpoch)return false;
       if(!master){
         master=audioCtx.createGain();master.gain.setValueAtTime(0,audioCtx.currentTime);
-        master.gain.linearRampToValueAtTime(audioEnabled?audioVolume/100*.9:0,audioCtx.currentTime+.8);
+        master.gain.linearRampToValueAtTime(audioEnabled?audioVolume/100*.9:0,audioCtx.currentTime+(session?.method.id==='breath' ? .035 : .8));
         master.connect(audioCtx.destination);
       }
       return true;
@@ -186,9 +195,35 @@ function startBed(type) {
   if(!window.PiankeRecordedAudio){audioFailed=true;updateAudioStatus();return;}
   ambience=PiankeRecordedAudio.start({id,volume:s.sound?s.volume/100:0,level:s.backgroundLevel/100,paused:s.paused,onError(){if(session===s){audioFailed=true;updateAudioStatus();}}});
 }
-function pulse(frequency=330,length=2) {
+// A single envelope per harmonic on the audio clock, suspended with the session.
+// The ordinary practice bell is unchanged outside the breathing exercise.
+function pulse(frequency=330,length=2,{at,attack=.17,level=.13,overtone=.5,sustain=0}={}) {
   if(!audioCtx||!master||audioCtx.state!=='running')return;
-  const output=master,rev=reverb;[1,2].forEach((harmonic,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;o.frequency.value=frequency*harmonic;o.type='sine';g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13/(i+1),t+.17);g.gain.exponentialRampToValueAtTime(.0001,t+length);o.connect(g).connect(output);if(rev)g.connect(rev);o.start();o.stop(t+length+.05);nodes.push(o,g);o.onended=()=>{o.disconnect();g.disconnect();nodes=nodes.filter(n=>n!==o&&n!==g);};});
+  const output=master,rev=reverb,t=at??audioCtx.currentTime;
+  [1,2].forEach((harmonic,i)=>{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.frequency.value=frequency*harmonic;o.type='sine';
+    g.gain.setValueAtTime(0,t);
+    const peak=i?level*overtone:level;
+    g.gain.linearRampToValueAtTime(peak,t+attack);
+    if(sustain>0){
+      g.gain.linearRampToValueAtTime(peak*.84,t+attack+sustain);
+      g.gain.linearRampToValueAtTime(peak*.2,t+attack+sustain+(length-attack-sustain)*.62);
+    }
+    g.gain.exponentialRampToValueAtTime(.0001,t+length-(sustain>0 ? .025 : 0));
+    if(sustain>0)g.gain.linearRampToValueAtTime(0,t+length);
+    o.connect(g).connect(output);if(rev)g.connect(rev);
+    o.start(t);o.stop(t+length+.05);nodes.push(o,g);
+    o.onended=()=>{o.disconnect();g.disconnect();nodes=nodes.filter(n=>n!==o&&n!==g);};
+  });
+}
+function breathSignal(id) {
+  if(!audioEnabled||!session?.sound||!audioCtx||!master)return;
+  const at=audioCtx.currentTime;
+  if(id==='inhale')pulse(440,1.76,{at,attack:.085,level:.126,overtone:.16});
+  // A quieter, sustained fifth above the low note, with just one soft onset.
+  else if(id==='hold')pulse(330,1.4,{at,attack:.16,sustain:.52,level:.059,overtone:.10});
+  else if(id==='exhale')pulse(220,2.2,{at,attack:.10,level:.16,overtone:.22});
 }
 function speak(text,force=false,lifecycle=null) {
   if(!audioEnabled||!voiceAvailable)return null;
@@ -276,6 +311,7 @@ async function start(m,config) {
   if(m.id==='eye')session.eyePacer=PiankeEyeGuide.createPacer();
   session.sceneImage=PiankeContent.scenes.find(x=>x.id===session.scene)?.images.find(x=>x.id===config.sceneImage)?.id||selectedSceneImage(session.scene).id;
   updateFocusLayers();const s=session,box=$('#session');
+  delete box.dataset.breathPhase;
   box.hidden=false;box.className='session'+(m.id==='breath'?' breath':'')+(m.game?' game-session':'')+(['nature','imagine'].includes(m.id)?' natural':'')+` ${m.id}-session`+(reduceQuery.matches?' reduced-motion':'');box.removeAttribute('style');
   box.tabIndex=-1;box.focus({preventScroll:true});
   $('#sessionLabel').textContent=m.name;$('#viewBtn').textContent='切为浮窗';$('#pauseBtn').textContent='暂停';$('#pauseBtn').setAttribute('aria-label','暂停');$('#volume').value=config.volume;$('#muteBtn').setAttribute('aria-label',config.sound?'静音':'开启声音');$('#muteBtn').classList.toggle('muted',!config.sound);
@@ -314,16 +350,52 @@ function renderExperience() {
 function cue(t) {
   const s=session;if(!s||!s.ready)return;const m=s.method,e=Math.max(0,t);
   if(m.id==='breath') {
-    const period=BREATH.inhale+BREATH.exhale,within=e%period,inhaling=within<BREATH.inhale;
-    const key=Math.floor(e/period)*2+(inhaling?0:1),phase=inhaling?'吸气':'呼气';
-    PiankePractice.breathTime(s,within,BREATH.inhale,period);
-    if(key!==s.lastCue){
-      s.lastCue=key;
-      $('#breathTitle').textContent=phase;$('#breathWay').textContent=inhaling?'用鼻子，轻轻吸气':'用嘴巴，缓缓呼气';$('#phaseLabel').textContent=(inhaling?'鼻吸 · 4 秒':'口呼 · 6 秒');
-      $('#phaseHint').textContent=key<3?'前两轮跟随人声，之后跟随提示音':'高音吸气 · 低音呼气 · 可闭眼聆听';
-      $('#session').dataset.breathPhase=inhaling?'inhale':'exhale';
-      pulse(inhaling?293.665:220,2.8);
-      if(key<4)speak(PiankeContent.breathIntro[key]);
+    // A complete final exhale leads to the finish chime, never a stray inhale.
+    if(e>=s.total)return;
+    const step=PiankeContent.breathAt(e);
+    PiankePractice.breathTime(s,step);
+    if(s.lastCue!==step.key) {
+      // Voice and tone are mutually exclusive. The visual phase is never
+      // delayed. Give a spoken exhale a short rest after the actual hold clip.
+      const line=s.voice&&PiankeContent.breathIntro[step.key];
+      const spoken=!!(line&&narration?.has(line));
+      const phaseStart=e-step.local;
+      const hold=s.holdSpeech;
+      let wait=0;
+      if(spoken&&s.sound&&hold?.next===step.key){
+        if(hold.ended==null){
+          // A stalled recording must not continue into the next instruction.
+          narration.stop();
+          hold.ended=e;
+        }
+        // Recheck on the active exercise clock so pausing also freezes the rest.
+        wait=Math.min(.30,Math.max(0,hold.ended+.40-phaseStart));
+        if(step.local<wait)return;
+      }
+      s.holdSpeech=null;
+      s.lastCue=step.key;
+      narration?.stop();
+      if(!s.sound||step.local>wait+.35)return;
+      if(!spoken){
+        breathSignal(step.stage.id);
+      }else{
+        const rest=step.stage.id==='hold'?{next:step.key+1,ended:null}:null;
+        s.holdSpeech=rest;
+        let started=false;
+        speak(line,false,{
+          onstart(){started=true;},
+          onfinish(reason){
+            if(session!==s||s.lastCue!==step.key)return;
+            if(rest&&s.holdSpeech===rest){
+              if(reason==='end')rest.ended=s.elapsed;
+              else s.holdSpeech=null;
+            }
+            // Only an immediately failed start can be replaced by a tone.
+            if(reason==='error'&&!started&&!s.paused&&s.sound&&s.elapsed-phaseStart<.2)
+              breathSignal(step.stage.id);
+          }
+        });
+      }
     }
   } else if(m.id==='sound') {
     PiankePractice.drawSound(s,e,reduceQuery.matches);
@@ -354,7 +426,7 @@ function cue(t) {
   } else if(s.lastCue!==0){s.lastCue=0;if(!m.game&&!PiankeSpaces.includes(m.id))pulse(293.665,2);}
 }
 
-function drawMotion() { if(!session||session.method.id!=='breath'||(session.opening&&session.elapsed<session.opening))return;motion?.draw({elapsed:Math.max(0,session.elapsed-session.opening),style:prefs.visual,hue:prefs.hue,theme:prefs.theme,reduced:reduceQuery.matches,inhale:BREATH.inhale,exhale:BREATH.exhale}); }
+function drawMotion() { if(!session||session.method.id!=='breath'||session.elapsed>=session.total||(session.opening&&session.elapsed<session.opening))return;motion?.draw({elapsed:Math.max(0,session.elapsed-session.opening),style:prefs.visual,hue:prefs.hue,theme:prefs.theme,reduced:reduceQuery.matches}); }
 function advance(now=performance.now()) {if(!session)return;const delta=Math.max(0,(now-lastFrame)/1000);lastFrame=now;if(session.ready&&!session.paused&&!session.waiting)session.elapsed+=delta;}
 function updateTimeLabel() {
   if(!session)return;
@@ -449,7 +521,7 @@ async function togglePause(forcePause=false) {
     if(!ambience&&s.sound)startBed(s.method.audio);else ambience?.resume();
     $('#session').classList.remove('paused');$('#pauseBtn').textContent='暂停';$('#pauseBtn').setAttribute('aria-label','暂停');$('#pauseBtn').title='暂停';
     if(s.method.id==='eye')s.eyePacer.setPaused(false,s.elapsed);
-    else if(s.replayNarration){s.replayNarration=false;s.lastCue=-1;}
+    else if(s.replayNarration){s.replayNarration=false;if(s.method.id!=='breath')s.lastCue=-1;}
     else narration?.resume();
     cue(s.elapsed);
     showControls();updateAudioStatus();
@@ -499,7 +571,7 @@ function records() {dialog(`<h2 id="dialogTitle">留下的片刻</h2><p class="s
 function showReminder(style,preview) {const n=$('#notice');clearTimeout(toast.timer);n.className='notice'+(style==='full'?' full':'');n.hidden=false;n.innerHTML=`<span class="badge">${preview?'提醒样式预览':'页面计时提醒'}</span><h2>要不要，停留片刻？</h2><p>如果正读到投入处，也可以稍后再来。</p><div><button id="takeBreak" class="primary">打开片刻</button><button id="snooze">5 分钟后</button><button id="ignore">忽略</button></div>`;$('#takeBreak').onclick=()=>{n.hidden=true;closeDialog();wake();};$('#ignore').onclick=()=>n.hidden=true;$('#snooze').onclick=()=>{n.hidden=true;if(!reminder)reminder={interval:300,style,mode:'fixed',once:true};reminder.due=performance.now()+300000;};}
 setInterval(()=>{if(!reminder||performance.now()<reminder.due)return;if(session){reminder.due=performance.now()+300000;return;}const r=reminder;showReminder(r.style,false);if(r.once)reminder=null;else r.due=performance.now()+r.interval*1000;},500);
 function about() {
-  dialog(`<span class="badge">片刻 · 0.5.3</span><h2 id="dialogTitle">留一点空白。</h2><p>在云海、花房、星空或林间坐上几分钟，也可以听一幅画里的风声。</p><h3>练习方式</h3><p>4 秒吸气、6 秒呼气；简洁设置与首屏开始；身体扫描从五官向下；视觉聚焦增加间隔提醒；舒尔特 5 / 10 局、视觉搜索 10 / 20 / 30 局；完整六节眼保健操动画与轻缓方向性眼动。</p><h3>声音与自然画面</h3><p>已接入 A01–A07 七种实录声景，包括小溪、海岸与火声；Fluidscape、Meditation Impromptu 01、Peace of Mind、Tranquility 四首背景配乐，也可选择安静。人声出现时背景自动降低，暂停和收起时同步停声。人声使用本地 Marin 固定录音，AI 生成，保持原速播放，可关闭。${PiankeJourneys.mixed?'三个新故事暂以字幕开场，后段有共用录音。':'四个故事均有独立开场录音。'}自然声景、名画和引导想象可选动态或静画。点击画面唤出控制。左右方向键可切换自然场景或画作。名画可看完整构图，也可铺满屏幕。</p><p class="small">练习时长是产品预设，不承诺注意力、阅读或视力改善。按摩示意参考公开教学资料制作，人物为 AI 辅助生成，尚未经过专业人员逐图审校。</p><p><a href="assets/ASSETS.md" target="_blank">素材来源</a> · <a href="assets/gallery/SOURCES.md" target="_blank">馆藏与授权</a> · <a href="assets/audio/LICENSES.md" target="_blank">声音来源与许可</a> · <a href="assets/eye-guide-sources.md" target="_blank">眼部动作来源</a></p>`);
+  dialog(`<span class="badge">片刻 · 0.5.5</span><h2 id="dialogTitle">留一点空白。</h2><p>在云海、花房、星空或林间坐上几分钟，也可以听一幅画里的风声。</p><h3>练习方式</h3><p>鼻吸 4 秒、屏息 2 秒、口呼 6 秒。高音吸气，长音屏息，低音呼气。身体扫描从五官向下；视觉聚焦增加间隔提醒；舒尔特 5 / 10 局、视觉搜索 10 / 20 / 30 局；完整六节眼保健操动画与轻缓方向性眼动。</p><h3>声音与自然画面</h3><p>已接入 A01–A07 七种实录声景，包括小溪、海岸与火声；Fluidscape、Meditation Impromptu 01、Peace of Mind、Tranquility 四首背景配乐，也可选择安静。人声出现时背景自动降低，暂停和收起时同步停声。人声使用本地 Marin 固定录音，AI 生成，保持原速播放，可关闭。${PiankeJourneys.mixed?'三个新故事暂以字幕开场，后段有共用录音。':'四个故事均有独立开场录音。'}自然声景、名画和引导想象可选动态或静画。点击画面唤出控制。左右方向键可切换自然场景或画作。名画可看完整构图，也可铺满屏幕。</p><p class="small">练习时长是产品预设，不承诺注意力、阅读或视力改善。按摩示意参考公开教学资料制作，人物为 AI 辅助生成，尚未经过专业人员逐图审校。</p><p><a href="assets/ASSETS.md" target="_blank">素材来源</a> · <a href="assets/gallery/SOURCES.md" target="_blank">馆藏与授权</a> · <a href="assets/audio/LICENSES.md" target="_blank">声音来源与许可</a> · <a href="assets/eye-guide-sources.md" target="_blank">眼部动作来源</a></p>`);
 }
 
 $$('[data-category]').forEach(b=>b.onclick=()=>{category=b.dataset.category;renderCards();});$('.brand').onclick=e=>{e.preventDefault();category='relax';renderCards();};$('#recordsBtn').onclick=records;$('#settingsBtn').onclick=settings;$('#aboutBtn').onclick=about;$('#miniBtn').onclick=collapse;$('#wake').onclick=wake;$('#menuToggle').onclick=()=>$('.app').hidden?wake():collapse();
@@ -510,9 +582,12 @@ $('#sceneMotion').onclick=()=>session?.method.id==='imagine'?PiankeJourneys.togg
 $('#muteBtn').onclick=async e=>{
   e.stopPropagation();if(!session)return;const current=session;
   current.sound=!current.sound;audioEnabled=current.sound;
-  if(!current.sound)interruptEyeNarration(current,'muted');
+  if(!current.sound){
+    interruptEyeNarration(current,'muted');
+    if(current.method.id==='breath')current.holdSpeech=null;
+  }
   narration?.stop();ambience?.setDucking(false);
-  if(current.sound&&current.paused&&current.method.id!=='eye')current.replayNarration=true;
+  if(current.sound&&current.paused&&!['eye','breath'].includes(current.method.id))current.replayNarration=true;
   if(current.sound&&!master){
     const epoch=audioEpoch;await initAudio(true,current.volume,epoch);
     if(session!==current||epoch!==audioEpoch)return;
@@ -523,7 +598,7 @@ $('#muteBtn').onclick=async e=>{
   if(current.sound&&!ambience)startBed(current.method.audio);
   adjustGain(current.sound?current.volume/100*.9:0);
   $('#muteBtn').setAttribute('aria-label',current.sound?'静音':'开启声音');$('#muteBtn').classList.toggle('muted',!current.sound);
-  if(current.sound&&!current.paused){current.lastCue=-1;if(current.method.id!=='eye')current.lastBeat=-1;cue(current.elapsed);}
+  if(current.sound&&!current.paused&&current.method.id!=='breath'){current.lastCue=-1;if(current.method.id!=='eye')current.lastBeat=-1;cue(current.elapsed);}
   updateAudioStatus();showControls();
 };
 $('#volume').oninput=e=>{if(!session)return;session.volume=+e.target.value;audioVolume=session.volume;adjustGain(session.sound?session.volume/100*.9:0);showControls();};
@@ -561,4 +636,4 @@ window.addEventListener('pagehide',handlePageHide);
 reduceQuery.addEventListener('change',()=>{if(session){$('#session').classList.toggle('reduced-motion',reduceQuery.matches);drawMotion();}});
 applyAppearance();renderCards();$('#menuToggle').setAttribute('aria-expanded','true');
 
-window.piankeDiagnostics=()=>({version:"0.5.3",build:18,journeys:PiankeJourneys.diagnostics(),theme:prefs.theme,method:session?.method.id||null,ready:session?.ready??false,paused:session?.paused??false,elapsed:session?.elapsed??null,phase:$("#session").dataset.breathPhase||null,timing:session?.timing?{...session.timing}:null,frameIntervals:frames.slice(),space:PiankeSpaces.diagnostics(),audioState:audioCtx?.state||"not-created",activeAudioNodes:nodes.length,recordedAudio:ambience?.diagnostics()||null,narration:narration?.diagnostics()||null});
+window.piankeDiagnostics=()=>({version:"0.5.5",build:20,journeys:PiankeJourneys.diagnostics(),theme:prefs.theme,method:session?.method.id||null,ready:session?.ready??false,paused:session?.paused??false,elapsed:session?.elapsed??null,phase:session?.method.id==="breath"?$("#session").dataset.breathPhase||null:null,timing:session?.timing?{...session.timing}:null,frameIntervals:frames.slice(),space:PiankeSpaces.diagnostics(),audioState:audioCtx?.state||"not-created",activeAudioNodes:nodes.length,recordedAudio:ambience?.diagnostics()||null,narration:narration?.diagnostics()||null});

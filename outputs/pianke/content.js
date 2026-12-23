@@ -43,8 +43,30 @@
     ['再留意一次明暗','圆心与周围的柔光，都可以成为观察的对象。'],
     ['走神，也可以回来','不需要责备自己。重新看见眼前，就已经开始了。']
   ];
-  const breathIntro=Object.freeze(['用鼻子，轻轻吸气。','用嘴巴，缓缓呼气。','鼻子吸气。','嘴巴呼气。接下来，高音吸，低音呼。']);
-  window.PiankeContent = Object.freeze({body,scenes,music,focus,breathIntro,
+  // One practice clock. The 2-second hold counts towards practice time, but
+  // doesn't move either visual. No timer runs independently while paused.
+  const breathStages = Object.freeze([
+    {id:'inhale', seconds:4, title:'吸气', action:'鼻吸', way:'用鼻子，轻轻吸气', signal:'高音'},
+    {id:'hold',   seconds:2, title:'屏息', action:'屏息', way:'轻轻停住，不用力', signal:'长音'},
+    {id:'exhale', seconds:6, title:'呼气', action:'口呼', way:'用嘴巴，缓缓呼气', signal:'低音'}
+  ].map(Object.freeze));
+  const [inhale,hold,exhale] = breathStages.map(s=>s.seconds);
+  const breathPeriod = inhale + hold + exhale;
+  function breathAt(seconds) {
+    const t=Number.isFinite(seconds)?Math.max(0,seconds):0;
+    const round=Math.floor(t/breathPeriod), within=t-round*breathPeriod;
+    const index=within<inhale?0:within<inhale+hold?1:2;
+    const stage=breathStages[index], local=within-(index===0?0:index===1?inhale:inhale+hold);
+    const progress=local/stage.seconds;
+    const ip=index===0?progress:1, ep=index===2?progress:0;
+    return {stage,round,key:round*breathStages.length+index,local,progress,ip,ep,
+      flowTime:round*(inhale+exhale)+ip*inhale+ep*exhale};
+  }
+  const breathIntro=Object.freeze([
+    '用鼻子，轻轻吸气四秒。','憋气两秒。','用嘴巴，缓缓呼气六秒。',
+    '听到高音，用鼻子吸气。','长音，憋气。','低音，慢慢呼气。接下来，跟着提示音就好。'
+  ]);
+  window.PiankeContent = Object.freeze({body,scenes,music,focus,breathIntro,breathStages,breathPeriod,breathAt,
     bodyAt(elapsed,total){return body[Math.min(body.length-1,Math.floor(Math.max(0,elapsed)/Math.max(1,total)*body.length))];},
     focusAt(elapsed){const index=Math.floor(Math.max(0,elapsed)/35);return {key:index,title:focus[index%focus.length][0],text:focus[index%focus.length][1]};}
   });
